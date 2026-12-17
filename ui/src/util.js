@@ -35,6 +35,17 @@ export function el(tag, props = {}, children = []) {
  */
 export const BLANK_ART = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
+/**
+ * The Vybecord Discord server. A report goes one way, into a channel only the
+ * maintainer reads; the server is where a question can get an answer, so
+ * Report, Help & setup and Settings → About all point at it.
+ *
+ * The invite never expires, and it has to stay that way: every installed copy
+ * keeps this address until it updates, so revoking the invite in Discord would
+ * leave a dead button in all of them.
+ */
+export const DISCORD_INVITE = 'https://discord.gg/Bn7YnY2Dn2';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

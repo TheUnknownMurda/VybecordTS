@@ -3957,6 +3957,11 @@ html[data-theme='light'] {
   align-items: center;
   gap: 12px;
 }
+.wel-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 /* ── Toasts ───────────────────────────────────────────────────────────────── */
 

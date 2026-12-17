@@ -15,6 +15,7 @@
 [User guide](USER_GUIDE.md) ·
 [Guide utilisateur (FR)](GUIDE_UTILISATEUR.md) ·
 [Release notes](RELEASE_NOTES.md) ·
+[Discord server](https://discord.gg/Bn7YnY2Dn2) ·
 [Report a bug](https://github.com/TheUnknownMurda/VybecordTS/issues)
 
 </div>
@@ -258,7 +259,7 @@ Closing the window hides it to the notification area, and the presence keeps run
 | `4` | **Settings** | Six categories: **Discord presence**, **Lyrics & translation**, **Detection**, **Integrations** (browser extension, Spotify through Spicetify or through your own Spotify app, Last.fm, cover images), **App & window**, and **About**. A search box filters every setting. Changes apply immediately. |
 | | **Help & setup** | The setup checklist, at the bottom of the sidebar. |
 
-The number keys don't change pages while a text field has focus. **Report a problem** and **Quit** are under **Settings → About**.
+The number keys don't change pages while a text field has focus. **Report a problem**, the **Discord server** and **Quit** are under **Settings → About**.
 
 ### Choosing what is announced
 
@@ -373,7 +374,7 @@ A track is scrobbled when it is longer than 30 seconds and has played for half i
 
 ### Reporting a problem
 
-**Settings → About → Report a problem** (also linked from **Help & setup**) sends a summary, a category, optional details and, if you allow it, the current track to the maintainer through a Discord webhook built into official builds. Reports are limited to one every 30 seconds and 20 a day, and duplicates are blocked. Builds made without a webhook show a link to [GitHub issues](https://github.com/TheUnknownMurda/VybecordTS/issues) instead.
+**Settings → About → Report a problem** (also linked from **Help & setup**) sends a summary, a category, optional details and, if you allow it, the current track to the maintainer through a Discord webhook built into official builds. When that webhook sits in a forum channel, each report opens a post of its own, titled with the summary; in a text channel it is a plain message. Reports are limited to one every 30 seconds and 20 a day, and duplicates are blocked. Builds made without a webhook show a link to [GitHub issues](https://github.com/TheUnknownMurda/VybecordTS/issues) instead. A report gets no reply in the app, so the page also links to the [Vybecord Discord server](https://discord.gg/Bn7YnY2Dn2), where a question can get one; **Help & setup** and **Settings → About** link to it too.
 
 ## Configuration
 
@@ -498,7 +499,7 @@ At startup the app loads `envs\.env` from the [data folder](#data-folder), if th
 | `DISCORD_CLIENT_ID` | at runtime | Default Discord application, used when `discord_app_id` is empty. |
 | `LASTFM_API_KEY`, `LASTFM_API_SECRET` | at runtime | Last.fm credentials, used when the config keys are empty. |
 | `VYBECORD_LOG_LEVEL` | at runtime | `debug`, `info` (default), `warn` or `error`. |
-| `BUG_REPORT_WEBHOOK` | **at build time** | Discord webhook built into the main bundle for the Report page. It is read from the environment or from `envs/.env` at the repository root (in a `git worktree`, the main checkout's `envs/.env` is used too). If it isn't set, in-app reporting is turned off in that build. Anyone can read it from the packaged app, so it is not a secret. |
+| `BUG_REPORT_WEBHOOK` | **at build time** | Discord webhook built into the main bundle for the Report page. It is read from the environment or from `envs/.env` at the repository root (in a `git worktree`, the main checkout's `envs/.env` is used too). If it isn't set, in-app reporting is turned off in that build. Anyone can read it from the packaged app, so it is not a secret. It may point at a text channel or a forum (see `src/core/bug-report.ts`); a forum must not require tags, since reports carry none. Moving the webhook to another channel keeps its URL, but copies built before forum support cannot post into a forum. |
 
 Example `envs\.env`:
 
@@ -834,6 +835,7 @@ Vybecord is not affiliated with Discord, Spotify, or any of the services above.
 ## Support
 
 - **In the app:** **Settings → About → Report a problem**.
+- **Discord:** <https://discord.gg/Bn7YnY2Dn2>, for questions, ideas and new versions.
 - **Issues:** <https://github.com/TheUnknownMurda/VybecordTS/issues>
 - **Website:** <https://theunknownmurda.github.io/VybecordTS/>
 - **User guides:** [English](USER_GUIDE.md) · [Français](GUIDE_UTILISATEUR.md)

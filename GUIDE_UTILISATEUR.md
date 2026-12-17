@@ -318,4 +318,4 @@ Ta configuration, ta base de paroles et ton historique sont conservés. Windows 
 
 ## Support
 
-Un souci ? Utilise **Settings → About → Report a problem** dans l'appli (aussi sur **Help & setup**), ou ouvre un ticket sur [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues).
+Un souci ? Utilise **Settings → About → Report a problem** dans l'appli (aussi sur **Help & setup**), ou ouvre un ticket sur [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues). Un rapport ne reçoit pas de réponse dans l'appli : pour une question ou une idée, rejoins le [serveur Discord de Vybecord](https://discord.gg/Bn7YnY2Dn2), aussi accessible depuis **Settings → About** et **Help & setup**.

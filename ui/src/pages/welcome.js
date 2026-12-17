@@ -7,7 +7,7 @@
  * optional, and says so.
  */
 
-import { el, platformInfo, toggleRow } from '../util.js';
+import { el, platformInfo, toggleRow, DISCORD_INVITE } from '../util.js';
 import { state, subscribe, saveConfig } from '../state.js';
 import { goto } from '../router.js';
 
@@ -35,7 +35,10 @@ export function render(root) {
     ]),
     el('ol', { class: 'card wel-steps' }, [discordStep, mediaStep, extraStep]),
     el('div', { class: 'wel-foot' }, [
-      el('button', { type: 'button', class: 'btn btn-ghost', text: 'Report a problem', onclick: () => goto('report') }),
+      el('div', { class: 'wel-foot-links' }, [
+        el('button', { type: 'button', class: 'btn btn-ghost', text: 'Report a problem', onclick: () => goto('report') }),
+        el('button', { type: 'button', class: 'btn btn-ghost', text: 'Discord server', onclick: () => api.openExternal(DISCORD_INVITE) }),
+      ]),
       open,
     ]),
   ]));
