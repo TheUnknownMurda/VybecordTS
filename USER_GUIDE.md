@@ -112,6 +112,8 @@ Captions are a fallback, used only when no synced lyrics exist for the track. Th
 
 Not every video has captions, and the video has to be findable by its title and channel — the browser tells Windows what is playing, but not which page it is on, so Vybecord searches YouTube for it.
 
+What isn't said is left out of the lines: tags like **[Music]**, **[Applause]** or **[Musique]**, and the ♪ around sung lines. YouTube's **[ __ ]** for a bleeped word stays.
+
 An **age-restricted** video shows "🔞 CC unavailable": YouTube gives its captions only to a signed-in, age-verified account. If you watch it in a browser with the extension, turn on **Share my YouTube sign-in for captions** in the extension's options (off by default; your browser asks for permission). The extension then hands your YouTube cookies to Vybecord, only for videos that come back age-restricted, and the captions replace the 🔞 line a few seconds later. Vybecord keeps the cookies in memory only. A browser that isn't signed in to YouTube has nothing to lend.
 
 ### Lyrics are out of sync
@@ -165,7 +167,9 @@ The optional browser extension fixes that. **Settings → Integrations → Brows
 - **Firefox 140 or newer** (also Zen, LibreWolf, Waterfox, Floorp) — download `vybecord-extension-<version>-firefox.zip` from the [releases page](https://github.com/TheUnknownMurda/VybecordTS/releases/latest), open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the zip. Firefox removes temporary add-ons when it closes.
 - **Safari** isn't supported: there is no Safari for Windows.
 
-Its icon opens a settings page with a switch per site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll — all on by default, and the optional **Share my YouTube sign-in for captions** switch (off by default, see the captions section above).
+Its icon opens a settings page with a switch per site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll, and **Other sites** (see *Any other site* below) — all on by default, and the optional **Share my YouTube sign-in for captions** switch (off by default, see the captions section above).
+
+When you install it, your browser warns that the extension can *Read your browsing history*. That is the `tabs` permission, which lets it see the address of a tab: it sends the app the address and title of the tabs making sound on sites it has no script for, and nothing else, so the card can name the site. See *Any other site* below.
 
 Once it is loaded, the card shows **Connected** within half a minute, even with nothing playing, along with the version running, what it is sending and which sites are switched off in its settings. It says **Checking…** for the first half minute after Vybecord starts. After a Vybecord update that brings a newer extension, it says **Update needed**: click the reload arrow on the extension in your browser's extensions page.
 
@@ -200,7 +204,7 @@ With the extension, a Twitch or Kick tab gets a card for whatever it is on:
 
 The channel's name and picture come from Twitch itself (and from Kick's own site on Kick), so a card no longer opens on somebody else's name or on your own avatar while the page loads. The picture stays the channel's, the category shows when you hover it, and clicking it opens the category's page (Just Chatting, the game being played…). On Kick that link needs the extension 2.2.3 or later; before that, the picture opens the channel. After updating Vybecord, click the reload arrow on the extension in your browser's extensions page so it picks up the new version.
 
-**Kick captions as lyrics.** Turn on captions (**CC**) in Kick's player and, on a live channel or a past broadcast, what is said shows on the card the way a song's lyrics do: the line before on top and, under it, the line being said, growing word by word as the player shows them. The **Now playing** window marks them **Live captions** (just **Captions** on a past broadcast). It works with both kinds Kick offers: captions that come with the stream, and the ones Chrome makes from the stream's sound. The extension reads them off the player, so it only sees them while they are on, and the card goes back to the stream's title when nobody has spoken for 25 seconds. Skip ahead or back in a past broadcast and the lines start over from where you land. With translation on, each line is translated once it is complete. When people talk fast, Kick's own player skips lines it has no room for, and those can't reach the card either. The **Lyrics** switch keeps them in the window only, or turns them off, like any lyrics. Twitch streams and past broadcasts, and clips on either site, have no lyrics.
+**Kick captions as lyrics.** Turn on captions (**CC**) in Kick's player and, on a live channel or a past broadcast, what is said shows on the card the way a song's lyrics do: the line before on top and, under it, the line being said. The **Now playing** window follows the player word by word. The Discord card changes at most once every four seconds, because Discord shows no more than five changes per twenty seconds on a profile; each change picks up where the last one stopped, so no line is left out. When people talk fast, the card can fall a few seconds behind, and it skips ahead if it gets more than 12 seconds behind. With lyrics on another card at the same time, the captions get what that card leaves of Discord's limit, and change less often. The **Now playing** window marks them **Live captions** (just **Captions** on a past broadcast). It works with both kinds Kick offers: captions that come with the stream, and the ones Chrome makes from the stream's sound. The extension reads them off the player, so it only sees them while they are on, and the card goes back to the stream's title when nobody has spoken for 25 seconds. Skip ahead or back in a past broadcast and the lines start over from where you land. With translation on, each line is translated once it is complete. When people talk fast, Kick's own player skips lines it has no room for, and those can't reach the card either. The **Lyrics** switch keeps them in the window only, or turns them off, like any lyrics. Twitch streams and past broadcasts, and clips on either site, have no lyrics.
 
 ### YouTube Shorts
 
@@ -277,6 +281,22 @@ The Amazon Music desktop app was already detected. With the extension (2.6.0 or 
 
 **Settings → Detection → Amazon Music** covers the app and the web player; it used to ride on **Other desktop apps**. Amazon Music has its own Discord application too, with its logo as the badge.
 
+### Any other site
+
+A video or a song on a site that has no card of its own (Facebook, Dailymotion, Vimeo, a news site…) goes up under the **Vybecord** application, with Vybecord's V as the badge on the picture. With the extension (2.7.0 or later):
+
+- the title, then **the site's name** where the artist goes;
+- **Open on** and the site's name as the button, to the page you are on;
+- the title opens that page, and the site's name opens the site's front page.
+
+The extension sends the app the address and the title of the tabs making sound on such sites, never a private window's, and never what follows `?` or `#` in an address, where sign-ins and searches live. Vybecord keeps them in memory only: each report replaces the last, they are dropped after 75 seconds, and the site leaves its card when that video or song ends. Nothing of them is written to your PC, not even the log. A server on your own network (Jellyfin, Plex, an address with a port) is never named. To stop sending addresses, turn off **Other sites** in the extension's settings: a card already naming a site loses it at once.
+
+Without the extension, Windows cannot say which site a tab is on. Such a card shows the page's own artist when it publishes one, or your browser's name (*Edge*, *Chrome*…), with no button: it used to pass for YouTube, with a YouTube search behind its button.
+
+Deezer, Tidal, Bandcamp and the desktop players (VLC, foobar2000, MusicBee, AIMP, Winamp…) have no Discord application of their own either: they go up under Vybecord, with the V as the badge, and keep their artist.
+
+After updating Vybecord, click the reload arrow on the extension in your browser's extensions page so it picks up the new permission.
+
 ### Two things playing at once
 
 On **Now playing**, open the **Source** menu and pick the one you want announced. It stays pinned until you pick **Automatic**.
@@ -306,7 +326,7 @@ No. Older versions did; this one does not. Both are optional extras: Spicetify a
 Anything that appears in the Windows media overlay: Spotify, browser tabs (YouTube, SoundCloud, Deezer…), VLC, foobar2000, MusicBee, AIMP, Apple Music, Tidal, Amazon Music.
 
 **Does my data leave my PC?**
-Track and artist names go to the lyrics services (LRCLib, Netease, Musixmatch, Genius) to look lyrics up, to Deezer and Apple's iTunes to find the album cover (and, for Apple Music, the album page the cover opens on Discord, as Spotify's does), and to Discord for the status. The cover your player shows (Spotify's, Apple Music's, a local file's) is published to Vybecord's cover store, stripped of its metadata, and only when there is none is a catalogue asked — switch that off under **Settings → Integrations → Cover images**. For a Twitch channel, the channel name goes to Twitch to get its title, picture and stream start. If you turn on translation, the lyric lines go to the translation service; if you enable Last.fm, your plays go there; if you sign in with your own Spotify app, Vybecord asks Spotify what you are playing. Your history, settings and imported lyrics stay local, unless you publish an entry to LRCLIB yourself. The full list is in the [privacy policy](https://theunknownmurda.github.io/VybecordTS/privacy/).
+Track and artist names go to the lyrics services (LRCLib, Netease, Musixmatch, Genius) to look lyrics up, to Deezer and Apple's iTunes to find the album cover (and, for Apple Music, the album page the cover opens on Discord, as Spotify's does), and to Discord for the status. The cover your player shows (Spotify's, Apple Music's, a local file's) is published to Vybecord's cover store, stripped of its metadata, and only when there is none is a catalogue asked — switch that off under **Settings → Integrations → Cover images**. For a Twitch channel, the channel name goes to Twitch to get its title, picture and stream start. For a page on another site, its name and address (without what follows `?` or `#`) go on your card, as any card's links do. If you turn on translation, the lyric lines go to the translation service; if you enable Last.fm, your plays go there; if you sign in with your own Spotify app, Vybecord asks Spotify what you are playing. Your history, settings and imported lyrics stay local, unless you publish an entry to LRCLIB yourself. The full list is in the [privacy policy](https://theunknownmurda.github.io/VybecordTS/privacy/).
 
 **Where are my files?**
 In `%APPDATA%\Vybecord` — paste that into Explorer.
@@ -318,4 +338,4 @@ Your config, lyrics database and history all carry over. Windows alone does not 
 
 ## Support
 
-Something broken? Use **Settings → About → Report a problem** in the app (also on **Help & setup**), or open an issue on [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues).
+Something broken? Use **Settings → About → Report a problem** in the app (also on **Help & setup**), or open an issue on [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues). A report gets no reply in the app: for a question or an idea, join the [Vybecord Discord server](https://discord.gg/Bn7YnY2Dn2), also linked from **Settings → About** and **Help & setup**.
