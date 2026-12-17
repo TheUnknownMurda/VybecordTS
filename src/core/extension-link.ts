@@ -52,6 +52,8 @@ const SITE_NAMES: Record<string, string> = {
   appletv: 'Apple TV',
   crave: 'Crave',
   crunchyroll: 'Crunchyroll',
+  // Not a site: the switch for naming the sites it has no script for (web-pages.ts).
+  other: 'Other sites',
 };
 
 export interface ExtensionHello {

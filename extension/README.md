@@ -19,6 +19,7 @@ This extension reads the page directly and supplies:
 | **Prime Video** (primevideo.com, and Prime Video on Amazon's own sites) | the film or the show and the episode, the position, the poster and the title's page when the page names them, and the subtitles while they are on, which the app shows as lyrics |
 | **Netflix** | the film or the show and the episode, the position, the watch page, and the subtitles while they are on, which the app shows as lyrics; that an ad is playing, which the app treats as a pause |
 | **Disney+**, **Paramount+**, **Apple TV** (tv.apple.com), **Crave**, **Crunchyroll** | the same as Netflix: the film or the show and the episode, the position, the page you watch on, the poster or the episode's picture when the page names one, and the subtitles while they are on, where the player writes them as text; on Crave, that an ad is playing |
+| **Any other site** | which site a tab making sound is on, and its page: the card then names the site where the artist goes and links the page, instead of calling it YouTube (see [Other sites](#other-sites)) |
 
 It also reports position from the page's own audio element, which is exact — a browser's media session only publishes one every few seconds.
 
@@ -51,7 +52,7 @@ The same answer also settles *whether* a channel is live. If Twitch says a chann
 
 Every Chromium browser runs the same package unchanged, because the extension
 uses nothing outside the shared WebExtension core: `runtime` messaging,
-`storage.sync`, `alarms`, the `action` badge, content scripts and `fetch` to
+`storage`, `alarms`, `tabs`, the `action` badge, content scripts and `fetch` to
 127.0.0.1. The app accepts `chrome-extension://` (every Chromium browser, Edge
 and Opera included), `moz-extension://` and `safari-web-extension://` origins.
 
@@ -115,15 +116,49 @@ for captions**, off by default.
   yt-dlp warns that an account used with it can be banned, which is why it is
   opt-in and limited to the videos that need it.
 
+## Other sites
+
+Windows tells the app what a tab plays, never which site it is on, so a video on
+a site none of the scripts reads went up on Discord as YouTube: the app's only
+guess, with YouTube's badge and a button to a YouTube search. The background now
+names the site:
+
+- With the `tabs` permission it can see a tab's address and title (Chromium
+  shows it at install as *Read your browsing history*). It sends both for each
+  tab **making sound right now** on a site none of the scripts reads, and
+  nothing about the others, to `/api/tabs` on 127.0.0.1: when a tab starts or
+  stops making sound, when a tab making sound changes page or title, and with
+  every hello. A site with a script of its own is left to that script and its
+  switch (`OWN_PAGES`, from the manifest's own patterns), so switching one off
+  keeps it off.
+- The address goes without its query and fragment (`pageAddress`), where
+  sign-in tokens, share keys and search terms live: only the site and the path.
+- Never a private window's tab: the app would put its site on a public card.
+- The app matches a tab to what Windows reports by its title
+  ([`src/core/web-pages.ts`](../src/core/web-pages.ts)). The card goes up under
+  the Vybecord application with its V, the site's name where the artist goes,
+  and **Open on <site>** to the page. A server on your own network (an address,
+  a name with no dot, `.local`, a port) is never named.
+- The app keeps the reports in memory only: each replaces the last from the
+  same browser and is dropped after 75 seconds, nothing of it is written to disk
+  or to the log, and the site a card was matched to goes when that playback
+  ends.
+- **Other sites** in the extension's settings turns it off: the extension then
+  sends an empty list marked `off`, and the app also takes the site off a card
+  already showing it.
+
+A random id made once per browser profile and kept in its `storage.local` goes
+with each report, so two profiles' reports do not overwrite each other.
+
 ## How it reaches the app
 
 The desktop app listens on `127.0.0.1:8888`, and only while **Settings → Integrations → Browser extension → Accept data from the extension** is on. That endpoint:
 
 - binds loopback only, so nothing off the machine can reach it
-- answers POST on eleven paths and nothing else — no settings, no reads, nothing that could leak anything about you (the reply to a YouTube push can carry one flag, a request for the YouTube session described below)
+- answers POST on eighteen paths and nothing else — no settings, no reads, nothing that could leak anything about you (the reply to a YouTube push can carry one flag, a request for the YouTube session described below)
 - accepts only `chrome-extension://` / `moz-extension://` origins, which the browser sets and a web page cannot forge
 
-Besides the pushes, the background says hello to `/api/hello` whenever it wakes and every 30 seconds, whatever is playing. The body is the extension's version and its fourteen site switches, nothing about what plays. That is what lets the app's card show the extension as connected with nothing playing, say which version runs and which sites are off, and what turns the toolbar badge grey within half a minute when the app stops answering. A timer would die with the service worker, which the browser stops after 30 seconds idle, so the beat is a `chrome.alarms` alarm; the `alarms` permission shows the user no prompt.
+Besides the pushes, the background says hello to `/api/hello` whenever it wakes and every 30 seconds, whatever is playing. The body is the extension's version and its switches (the fourteen sites and Other sites), nothing about what plays. That is what lets the app's card show the extension as connected with nothing playing, say which version runs and which sites are off, and what turns the toolbar badge grey within half a minute when the app stops answering. A timer would die with the service worker, which the browser stops after 30 seconds idle, so the beat is a `chrome.alarms` alarm; the `alarms` permission shows the user no prompt.
 
 Playback never leaves your computer through this extension.
 

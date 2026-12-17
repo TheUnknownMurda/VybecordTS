@@ -53,7 +53,7 @@ Vybecord is a Windows desktop app (Electron + TypeScript). It reads the Windows 
 - **Spotify ad filter.** Your status clears during ad breaks so the advertiser isn't shown on your profile.
 - **Optional Spicetify extension.** Track changes arrive the moment they happen, with exact progress, every artist, playlist context, CDN artwork, and Spotify's own timed lyrics. The app installs it for you from Settings.
 - **Or Spotify's API, without Spicetify.** With Spotify Premium, sign in with a Spotify app of your own and get the same details (every artist, playlist, real cover, shuffle and repeat, exact position) on any device you play on. Only Spotify's own lyrics stay Spicetify-only.
-- **Optional browser extension** for Chrome, Edge, Brave, Opera, Vivaldi and Firefox. It identifies the site (Spotify Web, YouTube, YouTube Music, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll) and adds the canonical link, the exact position and live-stream uptime.
+- **Optional browser extension** for Chrome, Edge, Brave, Opera, Vivaldi and Firefox. It identifies the site (Spotify Web, YouTube, YouTube Music, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll) and adds the canonical link, the exact position and live-stream uptime. On any other site, it tells the app which site a tab making sound is on, so the card can name it.
 
 **Discord presence**
 
@@ -67,6 +67,7 @@ Vybecord is a Windows desktop app (Electron + TypeScript). It reads the Windows 
 - **Netflix** (with the browser extension, on netflix.com) gets the same kind of card under the *Netflix* application: the film or the show, the episode as *E3 · Name* (*S1 E3 · Name* when the player names the season), Netflix's logo (the watch page names no poster), the progress bar, and a **Watch on Netflix** button to the watch page. It says *Watching*, or *Listening to* if **Activity type for films and series** is set so. Nobody on the project has a Netflix account: the extension's script is written from what others have published about the player, and has not yet been tried on the real one (see *Netflix subtitles* under [Lyrics](#lyrics)).
 - **Disney+, Paramount+, Apple TV, Crave and Crunchyroll** (with the browser extension, on disneyplus.com, paramountplus.com, tv.apple.com, crave.ca and crunchyroll.com) get the same kind of card: the film or the show, the episode as *S1 E3 · Name*, the poster when the page names one (the site's logo otherwise), the progress bar, and a **Watch on …** button to the page you watch on. Each has its Discord application, and its logo as the badge on the picture. The Windows apps of Apple TV, Disney+, Crunchyroll and Paramount+ are named too, where the app was taken for Apple Music or for nothing at all. None of the five scripts has been tried on the real site yet (see *Subtitles on the other film sites* under [Lyrics](#lyrics)).
 - **Amazon Music's web player** (with the browser extension, on music.amazon.com and the other countries' Amazon Music sites) is read like SoundCloud's: the song, the artist, the album and its cover, the exact position, and links to the artist and the album. Without the extension, the tab was taken for Spotify. The desktop app is detected as before, and both now have their own switch, **Settings → Detection → Amazon Music**.
+- **Any other site, and players with no Discord application of their own,** go up under the *Vybecord* application, with Vybecord's V as the badge on the picture. With the browser extension, a tab on a site it has no script for (Facebook, Dailymotion, Vimeo…) shows the site's name where the artist goes, and an **Open on …** button to the page; the title opens the page and the site's name its front page. Without it, Windows can't say which site a tab is on, and the card shows the browser's name there (*Edge*, *Chrome*…) when the page names no artist: such a tab used to be shown as YouTube, with a YouTube search behind its button. Deezer, Tidal, Bandcamp and the desktop players (VLC, foobar2000, MusicBee…) keep their artist, and wear the V too. A site on your own network (an address, a name without a dot, `.local`, a port: a Jellyfin or Plex server, say) is never named.
 - **Away-aware.** The presence goes down when your machine has been idle long enough for Discord to mark you Idle (10 minutes by default), and comes back on the first key press.
 
 **Lyrics**
@@ -187,7 +188,7 @@ The sign-in listens on `127.0.0.1:8889` only while it waits for Spotify's answer
 
 ### 4. Optional: browser extension
 
-Windows reports *what* is playing in a browser, but not *which site* it's on: a SoundCloud tab and a YouTube tab both show up as just "the browser". The extension in [`extension/`](extension/) reads the page instead. It supports Spotify Web, YouTube (Shorts included) and YouTube Music, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV (tv.apple.com), Crave and Crunchyroll, and adds the site, the canonical link, the exact position (read from the page's own media element), the live-stream start time and, on Kick and the film sites, the player's captions and subtitles. The extension isn't published on any browser store, so you load it manually.
+Windows reports *what* is playing in a browser, but not *which site* it's on: a SoundCloud tab and a YouTube tab both show up as just "the browser". The extension in [`extension/`](extension/) reads the page instead. It supports Spotify Web, YouTube (Shorts included) and YouTube Music, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV (tv.apple.com), Crave and Crunchyroll, and adds the site, the canonical link, the exact position (read from the page's own media element), the live-stream start time and, on Kick and the film sites, the player's captions and subtitles. On any other site, it sends the app the address (without what follows `?` or `#`) and title of each tab making sound, never a private window's, so the card can name the site and link the page. That needs the `tabs` permission, which the browser describes as *Read your browsing history* when you install the extension. A site with a script of its own is left to that script and its switch. The app keeps nothing of it (see [Privacy and network access](#privacy-and-network-access)). The extension isn't published on any browser store, so you load it manually.
 
 **Chrome, Edge, Brave, Opera, Vivaldi**
 
@@ -206,7 +207,7 @@ Firefox removes temporary add-ons when it closes. Use the `-firefox.zip` package
 
 **Safari** isn't supported: there is no Safari for Windows, and Vybecord runs only on Windows.
 
-The extension's toolbar icon opens its options, where each site has its own switch (all are on by default). The app listens for the extension only while **Settings → Integrations → Browser extension → Accept data from the extension** is on (the default).
+The extension's toolbar icon opens its options, where each site has its own switch (all are on by default). **Other sites** stops the addresses of other tabs from being sent, and takes the site off a card already showing it. The app listens for the extension only while **Settings → Integrations → Browser extension → Accept data from the extension** is on (the default).
 
 Once it is loaded, that card shows **Connected** within half a minute, with nothing playing: the extension checks in with the app every 30 seconds. It also says which version is running, what it is sending right now and which sites are switched off in its options. Right after Vybecord starts, it says **Checking…** until the first check-in. When an update of Vybecord brings a newer extension, it says **Update needed** until you click the reload arrow on Vybecord in your browser's extensions page. An extension older than 2.5.0 doesn't check in, and shows as connected only while something plays on a supported site.
 
@@ -302,7 +303,7 @@ Discord shows one card per application. Each card publishes under its platform's
 3. **Local LRCLIB dump**, if one is loaded.
 4. **Online race**: LRCLIB, Netease Cloud Music and Musixmatch are queried in parallel, and the first valid answer wins.
 5. **LRCLIB fuzzy search**, with scoring.
-6. **YouTube captions**, only for YouTube and unidentified browser tabs, and only when everything above found nothing.
+6. **YouTube captions**, only for YouTube and browser tabs whose site is unknown (not a tab the browser extension saw on another site), and only when everything above found nothing.
 
 If none of these finds synced lyrics, plain lyrics (LRCLIB, then Genius) are shown in the window only, marked **Words only**, never on Discord. Live streams are never looked up, and neither are films and episodes on the film sites. A YouTube Short (with the browser extension) only gets steps 1 and 6: its title is not a song's name, and a song under it is a few seconds from the middle, which a song's timings would not follow.
 
@@ -433,7 +434,7 @@ The current track's artwork is also written to `%TEMP%\vybecord_thumb.jpg`.
 | `rpc_button1_url` | `""` | up to 512 characters | Buttons → Your button's link |
 | `discord_app_id` | `""` | up to 32 characters | *config only*: replaces the built-in default Discord application |
 
-The second presence button is fixed. It links to what is playing and is labelled with the platform ("Listen on Spotify", "Watch on YouTube", …). Discord only accepts web links on a button, so for Spotify the link goes through a page on the Vybecord website (`/open/spotify/`) that opens the Spotify app, with the web player as a fallback.
+The second presence button is fixed. It links to what is playing and is labelled with the platform ("Listen on Spotify", "Watch on YouTube", …). A page on a site with no card of its own gets **Open on …** with the site's name, to the page; a desktop player and a browser tab whose site is unknown get none, since there is nothing to open. Discord only accepts web links on a button, so for Spotify the link goes through a page on the Vybecord website (`/open/spotify/`) that opens the Spotify app, with the web player as a fallback.
 
 **Lyrics & translation** (Settings → Lyrics & translation)
 
@@ -528,6 +529,8 @@ Your history, imported lyrics (unless you publish one to LRCLIB yourself), setti
 
 The browser extension sends data to `127.0.0.1:8888` and nowhere else. The one exception: on kick.com it asks Kick's own API about the channel, past broadcast or clip open in the tab (its name, picture, title, category and whether it is live). The full policy is on the [website](https://theunknownmurda.github.io/VybecordTS/privacy/).
 
+The addresses and titles of the tabs making sound, which the extension sends so a card can name a site it has no script for, stay in the app's memory: each report replaces the one before it and stops counting after 75 seconds, and the site a card was matched to goes when that playback ends. They are never written to disk, the history or the log included. What reaches Discord is what the card shows: the site's name, the page's address without what follows `?` or `#`, and the site's front page. Private windows are never read.
+
 ## Interfaces
 
 ### Extension push endpoint
@@ -535,8 +538,9 @@ The browser extension sends data to `127.0.0.1:8888` and nowhere else. The one e
 The app runs a small HTTP server ([`src/web/push-server.ts`](src/web/push-server.ts)) for the Spicetify and browser extensions. It runs only while `extension_enabled` is `true`.
 
 - **Bind:** `127.0.0.1:8888`, loopback only. If the port is busy, the server retries 5 times, 4 seconds apart. After that, Settings shows **Port 8888 unavailable**.
-- **Paths (POST only):** `/api/spicetify`, `/api/youtube`, `/api/soundcloud`, `/api/bandcamp`, `/api/twitch`, `/api/kick`, `/api/amazonmusic`, `/api/primevideo`, `/api/netflix`, `/api/disneyplus`, `/api/paramountplus`, `/api/appletv`, `/api/crave`, `/api/crunchyroll`, `/api/spotify-lyrics`, `/api/youtube-cookies` and `/api/hello`.
+- **Paths (POST only):** `/api/spicetify`, `/api/youtube`, `/api/soundcloud`, `/api/bandcamp`, `/api/twitch`, `/api/kick`, `/api/amazonmusic`, `/api/primevideo`, `/api/netflix`, `/api/disneyplus`, `/api/paramountplus`, `/api/appletv`, `/api/crave`, `/api/crunchyroll`, `/api/spotify-lyrics`, `/api/youtube-cookies`, `/api/hello` and `/api/tabs`.
 - **Hello:** the extension's background posts `{"version": "2.5.0", "sites": {"spotify": true, …}}` to `/api/hello` whenever it wakes and every 30 seconds (an alarm), whatever is playing. Anything from an extension origin, push or hello, counts the extension as connected for 90 seconds ([`src/core/extension-link.ts`](src/core/extension-link.ts)); what the Spotify client sends does not.
+- **Tabs:** with each hello, and when a tab starts or stops making sound or changes page, the background posts `{"instance": "<random id of this browser profile>", "tabs": [{"url": "https://www.dailymotion.com/video/x8abc", "title": "…"}]}` to `/api/tabs`: the tabs making sound (at most 10), with no query or fragment, never a private window's. With **Other sites** switched off, the list is empty and `"off": true` is added, and the app drops the sites already on cards ([`src/core/web-pages.ts`](src/core/web-pages.ts)).
 - **Allowed origins:** `chrome-extension://…`, `moz-extension://…` and `safari-web-extension://…`. The Spotify client (`https://xpui.app.spotify.com`) is accepted only on `/api/spicetify` and `/api/spotify-lyrics`. A web page can't fake its origin, so no web page can push.
 - **Body:** a JSON object of at most 32 KB, received within 5 seconds.
 - **Responses:** `200 {"ok":true}`, `204` for CORS preflight, `400` for bad JSON, `403` for a disallowed origin, `404` for anything else. Nothing can be read through it, and it exposes no settings.

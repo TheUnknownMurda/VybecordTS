@@ -165,7 +165,9 @@ L'extension navigateur optionnelle corrige ça. **Settings → Integrations → 
 - **Firefox 140 ou plus récent** (aussi Zen, LibreWolf, Waterfox, Floorp) — télécharge `vybecord-extension-<version>-firefox.zip` depuis la [page des releases](https://github.com/TheUnknownMurda/VybecordTS/releases/latest), ouvre `about:debugging#/runtime/this-firefox`, clique sur **Charger un module complémentaire temporaire** et choisis le zip. Firefox retire les modules temporaires à sa fermeture.
 - **Safari** n'est pas pris en charge : Safari n'existe pas sur Windows.
 
-Son icône ouvre une page de réglages avec un interrupteur par site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll — tous actifs par défaut, et l'interrupteur optionnel **Share my YouTube sign-in for captions** (désactivé par défaut, voir la section sur les sous-titres plus haut).
+Son icône ouvre une page de réglages avec un interrupteur par site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll, et **Other sites** (voir *Tous les autres sites* plus bas) — tous actifs par défaut, et l'interrupteur optionnel **Share my YouTube sign-in for captions** (désactivé par défaut, voir la section sur les sous-titres plus haut).
+
+À l'installation, ton navigateur avertit que l'extension peut *lire ton historique de navigation*. C'est la permission `tabs`, qui lui permet de voir l'adresse d'un onglet : elle envoie à l'appli l'adresse et le titre des onglets qui font du son sur les sites qu'elle ne lit pas déjà, rien d'autre, pour que la carte puisse nommer le site. Voir *Tous les autres sites* plus bas.
 
 Une fois l'extension chargée, le panneau affiche **Connected** en moins d'une demi-minute, même quand rien ne joue, avec la version qui tourne, ce qu'elle envoie et les sites coupés dans ses réglages. Il affiche **Checking…** pendant la première demi-minute après le démarrage de Vybecord. Après une mise à jour de Vybecord qui apporte une extension plus récente, il affiche **Update needed** : clique sur la flèche de rechargement de l'extension dans la page des extensions de ton navigateur.
 
@@ -277,6 +279,22 @@ L'application Amazon Music pour Windows était déjà détectée. Avec l'extensi
 
 **Settings → Detection → Amazon Music** couvre l'application et le lecteur web ; avant, c'était **Other desktop apps**. Amazon Music a lui aussi sa propre application Discord, avec son logo comme badge.
 
+### Tous les autres sites
+
+Une vidéo ou une chanson sur un site qui n'a pas de carte à lui (Facebook, Dailymotion, Vimeo, un site de nouvelles…) s'affiche sous l'application **Vybecord**, avec le V de Vybecord comme badge sur l'image. Avec l'extension (2.7.0 ou plus récente) :
+
+- le titre, puis **le nom du site** à la place de l'artiste ;
+- **Open on** et le nom du site comme bouton, vers la page où tu es ;
+- le titre ouvre cette page, et le nom du site ouvre sa page d'accueil.
+
+L'extension envoie à l'appli l'adresse et le titre des onglets qui font du son sur ces sites, jamais ceux d'une fenêtre privée, et jamais ce qui suit `?` ou `#` dans une adresse, là où se trouvent les connexions et les recherches. Vybecord les garde en mémoire seulement : chaque envoi remplace le précédent, ils sont oubliés après 75 secondes, et le site quitte sa carte quand la vidéo ou la chanson se termine. Rien n'est écrit sur ton PC, même pas dans le journal. Un serveur sur ton propre réseau (Jellyfin, Plex, une adresse avec un port) n'est jamais nommé. Pour ne plus envoyer d'adresses, coupe **Other sites** dans les réglages de l'extension : une carte qui nomme déjà un site le perd aussitôt.
+
+Sans l'extension, Windows ne peut pas dire sur quel site est un onglet. La carte montre alors l'artiste que la page publie, s'il y en a un, sinon le nom de ton navigateur (*Edge*, *Chrome*…), sans bouton : avant, un tel onglet passait pour YouTube, avec une recherche YouTube derrière son bouton.
+
+Deezer, Tidal, Bandcamp et les lecteurs pour Windows (VLC, foobar2000, MusicBee, AIMP, Winamp…) n'ont pas non plus d'application Discord à eux : ils s'affichent sous Vybecord, avec le V comme badge, et gardent leur artiste.
+
+Après la mise à jour de Vybecord, clique sur la flèche de rechargement de l'extension dans la page des extensions de ton navigateur pour qu'elle prenne la nouvelle permission.
+
 ### Deux choses jouent en même temps
 
 Sur **Now playing**, ouvre le menu **Source** et choisis le lecteur que tu veux afficher. Il reste épinglé jusqu'à ce que tu choisisses **Automatic**.
@@ -306,7 +324,7 @@ Non. Les anciennes versions le demandaient, plus celle-ci. Ce sont deux bonus op
 Tout ce qui apparaît dans l'encart média de Windows : Spotify, les onglets de navigateur (YouTube, SoundCloud, Deezer…), VLC, foobar2000, MusicBee, AIMP, Apple Music, Tidal, Amazon Music.
 
 **Est-ce que mes données sortent de mon PC ?**
-Les titres et artistes sont envoyés aux services de paroles (LRCLib, Netease, Musixmatch, Genius) pour chercher les paroles, à Deezer et iTunes d'Apple pour trouver la pochette (et, pour Apple Music, la page de l'album que la pochette ouvre sur Discord, comme celle de Spotify), et à Discord pour le statut. La pochette que montre ton lecteur (celle de Spotify, d'Apple Music, d'un fichier local) est publiée sur le stockage de pochettes de Vybecord, sans ses métadonnées, et un catalogue n'est consulté que s'il n'y en a pas — désactivable dans **Settings → Integrations → Cover images**. Pour une chaîne Twitch, le nom de la chaîne part chez Twitch pour obtenir son titre, son image et l'heure de début du stream. Si tu actives la traduction, les lignes de paroles partent au service de traduction ; si tu actives Last.fm, tes écoutes y vont aussi ; si tu te connectes avec ta propre app Spotify, Vybecord demande à Spotify ce que tu écoutes. L'historique, les réglages et les paroles importées restent en local, sauf si tu publies toi-même une entrée sur LRCLIB. La liste complète est dans la [politique de confidentialité](https://theunknownmurda.github.io/VybecordTS/privacy/).
+Les titres et artistes sont envoyés aux services de paroles (LRCLib, Netease, Musixmatch, Genius) pour chercher les paroles, à Deezer et iTunes d'Apple pour trouver la pochette (et, pour Apple Music, la page de l'album que la pochette ouvre sur Discord, comme celle de Spotify), et à Discord pour le statut. La pochette que montre ton lecteur (celle de Spotify, d'Apple Music, d'un fichier local) est publiée sur le stockage de pochettes de Vybecord, sans ses métadonnées, et un catalogue n'est consulté que s'il n'y en a pas — désactivable dans **Settings → Integrations → Cover images**. Pour une chaîne Twitch, le nom de la chaîne part chez Twitch pour obtenir son titre, son image et l'heure de début du stream. Pour une page d'un autre site, son nom et son adresse (sans ce qui suit `?` ou `#`) vont sur ta carte, comme les liens de n'importe quelle carte. Si tu actives la traduction, les lignes de paroles partent au service de traduction ; si tu actives Last.fm, tes écoutes y vont aussi ; si tu te connectes avec ta propre app Spotify, Vybecord demande à Spotify ce que tu écoutes. L'historique, les réglages et les paroles importées restent en local, sauf si tu publies toi-même une entrée sur LRCLIB. La liste complète est dans la [politique de confidentialité](https://theunknownmurda.github.io/VybecordTS/privacy/).
 
 **Où sont mes fichiers ?**
 Dans `%APPDATA%\Vybecord` — colle ce chemin dans l'explorateur.

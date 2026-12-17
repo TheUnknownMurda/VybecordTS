@@ -7,7 +7,7 @@
  * shut. This one:
  *
  *   - binds 127.0.0.1 only, so nothing off the machine can reach it;
- *   - answers POST on seventeen paths and nothing else — no config, no reads,
+ *   - answers POST on eighteen paths and nothing else — no config, no reads,
  *     no way to learn anything about the user. The one thing a reply carries
  *     besides "ok" is a request: `wantCookies` on the YouTube path, asking the
  *     extension for the browser's YouTube session after an age-restricted
@@ -61,6 +61,12 @@ const PUSH_PATHS = new Set([
    * two paths and no others.
    */
   '/api/hello',
+  /*
+   * The tabs making sound, from the extension's background (not a site
+   * script), so a tab on a site it has no script for can be named on the card
+   * (web-pages.ts). Up to ten addresses and titles, well under MAX_BODY.
+   */
+  '/api/tabs',
 ]);
 
 /**
@@ -320,6 +326,7 @@ export class PushServer {
       case '/api/spotify-lyrics': this.backend.handleSpotifyLyrics(data); break;
       case '/api/youtube-cookies': this.backend.handleYouTubeCookies(data); break;
       case '/api/hello': this.backend.handleExtensionHello(data); break;
+      case '/api/tabs': this.backend.handleBrowserTabs(data); break;
       // Every film site's path goes to the one handler, which knows them all.
       default: this.backend.handleFilmPush(path, data); break;
     }

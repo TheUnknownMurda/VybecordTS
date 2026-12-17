@@ -35,6 +35,7 @@ import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { createLogger } from './logger.js';
 import type { TrackData } from './types.js';
+import { serviceOfPage, withoutUnreadCount, type WebPage } from './web-pages.js';
 
 const log = createLogger('NativeMedia');
 
@@ -155,6 +156,14 @@ interface SessionState {
   lastRawPosMs: number;
   durationMs: number;
   hasThumb: boolean;
+  /**
+   * The page an unnamed browser tab was matched to (web-pages.ts), and the
+   * title it was matched under. Kept while that title stays: the extension
+   * reports only tabs making sound, so a paused tab drops out of its reports,
+   * and the card would otherwise lose the site's name at every pause.
+   */
+  page: WebPage | null;
+  pageTitle: string;
 }
 
 /** Public view of a session, for the window's player picker. */
@@ -190,6 +199,13 @@ export class NativeMediaSource {
 
   /** Mirrors the filter_spotify_ads setting; the backend pushes it in. */
   private adFilter = true;
+
+  /**
+   * Finds the page a browser session with this title is playing, from the
+   * extension's tab reports (BrowserTabs in web-pages.ts). The backend sets
+   * it; without it every unnamed tab stays unnamed, as before the reports.
+   */
+  private pageLookup: ((title: string) => WebPage | null) | null = null;
 
   /**
    * Album of the last track accepted as real.
@@ -441,6 +457,9 @@ export class NativeMediaSource {
       lastRawPosMs: secToMs(info.timeline.position),
       durationMs: secToMs(info.timeline.duration),
       hasThumb: !!info.media.thumbnail?.length,
+      // The same tab read again keeps the site it was matched to.
+      page: existing?.media.title === info.media.title ? existing.page : null,
+      pageTitle: existing?.media.title === info.media.title ? existing.pageTitle : '',
     };
     this.sessions.set(info.sourceAppId, state);
     if (!existing || existing.media.title !== state.media.title) {
@@ -528,7 +547,7 @@ export class NativeMediaSource {
       if (!s.playing || !s.media.title || this.isAd(s)) continue;
       // Ranked on what it will be announced as, not on the app id it arrived
       // with — an identified YouTube tab is YouTube, not "a browser".
-      const pri = sourcePriority(resolvedSource(s));
+      const pri = sourcePriority(resolvedSource(s, this.pageOf(s)));
       if (pri > bestPri) { best = s; bestPri = pri; }
     }
     return best;
@@ -537,6 +556,48 @@ export class NativeMediaSource {
   private isAd(s: SessionState): boolean {
     return this.adFilter
       && looksLikeSpotifyAd(s.source, s.media, s.durationMs, this.lastAlbum);
+  }
+
+  /** Where pages come from: the extension's tab reports, which the backend holds. */
+  setPageLookup(lookup: ((title: string) => WebPage | null) | null): void {
+    this.pageLookup = lookup;
+    this.invalidateTemplate();
+  }
+
+  /**
+   * The page an unnamed browser session is playing, or null.
+   *
+   * Asked afresh on every call, since a report can name a tab a moment after
+   * its session appeared; a page found earlier for the same title stands
+   * until the title changes (see SessionState.page).
+   */
+  private pageOf(s: SessionState): WebPage | null {
+    if (!isUnnamed(s.source)) return null;
+    const title = s.media.title || '';
+    if (s.pageTitle !== title) {
+      s.pageTitle = title;
+      s.page = null;
+    }
+    const found = title && this.pageLookup ? this.pageLookup(title) : null;
+    if (found) s.page = found;
+    return s.page;
+  }
+
+  /**
+   * Drop every page matched so far, for the "Other sites" switch going off: a
+   * paused tab's page is held past its last report, and would otherwise stay
+   * on its card until the title changed. True when one was held.
+   */
+  forgetPages(): boolean {
+    let held = false;
+    for (const s of this.sessions.values()) {
+      if (s.page) {
+        s.page = null;
+        held = true;
+      }
+    }
+    if (held) this.invalidateTemplate();
+    return held;
   }
 
   /** Turn the ad filter on or off (config-driven). */
@@ -612,7 +673,7 @@ export class NativeMediaSource {
     const preferred = this.preferredAppIds[slot];
     if (!preferred) return null;
     const s = this.sessions.get(preferred);
-    return s ? resolvedSource(s) : null;
+    return s ? resolvedSource(s, this.pageOf(s)) : null;
   }
 
   /**
@@ -664,7 +725,7 @@ export class NativeMediaSource {
         appId: s.appId,
         // The service, not the browser hosting it, so the picker names players
         // the same way the presence does.
-        source: resolvedSource(s),
+        source: resolvedSource(s, this.pageOf(s)),
         title: s.media.title || '',
         artist: s.media.artist || '',
         album: s.media.albumTitle || '',
@@ -747,7 +808,11 @@ export class NativeMediaSource {
 
   /** The track a session would be announced as, parsed once per title. */
   private buildTrack(s: SessionState): TrackData {
-    const trackKey = `${s.appId}:${s.media.title}:${s.media.artist}`;
+    // The page is part of what the track is: a report naming the tab can come
+    // a moment after the session, and the track is then parsed again as the
+    // site it turned out to be.
+    const page = this.pageOf(s);
+    const trackKey = `${s.appId}:${s.media.title}:${s.media.artist}:${page?.url ?? ''}`;
     const cached = this.templates.get(s.appId);
     if (cached && cached.key === trackKey) {
       return this.snapshot(cached.template, s);
@@ -764,6 +829,7 @@ export class NativeMediaSource {
     let albumName = s.media.albumTitle || '';
     let source = s.source;
     let artistIsChannel = false;
+    let webPage: WebPage | undefined;
 
     /*
      * Apple Music for Windows puts the album in the artist field.
@@ -781,12 +847,23 @@ export class NativeMediaSource {
     // Browsers report the page's media metadata, which is whatever the site
     // chose to publish — usually a raw video title. Work out which service it
     // is, then unpick "Artist - Title" the way that service formats it.
-    const fromWeb = source.startsWith('browser_') || source === 'unknown';
+    const fromWeb = isUnnamed(source);
     if (fromWeb) {
-      source = resolvedSource(s);
+      source = resolvedSource(s, page);
+      if (page && isUnnamed(source)) webPage = page;
 
       if (source === 'spotify' || source === 'apple_music') {
         // Already clean — parsing it would only damage it.
+      } else if (webPage) {
+        /*
+         * A page on a site the app has no script for: the title stays whole.
+         * The card puts the site where the artist goes, so splitting
+         * "Episode 5 - My Show" into a song and its artist would only lose
+         * half of it from the card. The page's own artist stays beside it for
+         * the lyrics lookup, which a music site that publishes one deserves.
+         */
+        const whole = trackName.trim();
+        trackName = cleanMediaTitle(withoutUnreadCount(whole) || whole);
       } else {
         // One parser for every browser tab.
         //
@@ -871,6 +948,7 @@ export class NativeMediaSource {
        */
       is_local: false,
       artist_is_channel: artistIsChannel || undefined,
+      web_page: webPage,
       _received_at: 0,      // per snapshot
       _session_id: s.appId,
     };
@@ -1124,11 +1202,23 @@ export function sourcePriority(src: string): number {
  * source, so silencing the SoundCloud desktop app cannot silence a browser tab
  * whose metadata happens to mention SoundCloud.
  */
-function resolvedSource(s: SessionState): string {
-  if (s.source.startsWith('browser_') || s.source === 'unknown') {
-    return detectWebService(s) ?? s.source;
-  }
-  return s.source;
+function resolvedSource(s: SessionState, page: WebPage | null): string {
+  if (!isUnnamed(s.source)) return s.source;
+  /*
+   * The tab's address, when the extension has it, before anything the page
+   * published: the address says where the tab is, the metadata only what the
+   * page chose to say, and detectWebService's last guess took any page
+   * publishing an album beside a clean title for Spotify. A page on a site
+   * the app does not know stays a browser tab, with its page beside it
+   * (TrackData.web_page): it goes up as Vybecord's, under the site's name.
+   */
+  if (page) return serviceOfPage(page) ?? s.source;
+  return detectWebService(s) ?? s.source;
+}
+
+/** A session Windows could not name: a browser tab, or an app it does not recognise. */
+function isUnnamed(source: string): boolean {
+  return source.startsWith('browser_') || source === 'unknown';
 }
 
 /** Exported for harness/test-web-detect.ts — the provenance rule is worth pinning. */

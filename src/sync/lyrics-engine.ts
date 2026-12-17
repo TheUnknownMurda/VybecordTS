@@ -152,17 +152,27 @@ const PARAMOUNT_PLUS_LOGO = appAsset('1573935828713996442', '1573937290399711382
 const CRUNCHYROLL_LOGO = appAsset('1573936266884423680', '1573937220673609738');
 const CRAVE_LOGO = appAsset('1573936483268820992', '1573936998178234529');
 
+/**
+ * Vybecord's own logo: the badge of every card whose player has no Discord
+ * application of its own, and so goes up under Vybecord's (ownAppIds in
+ * backend.ts), whose icon is the same V. Sam's picture (2026-12-17). Those
+ * players used to wear Radiate's animated badge as a stand-in, and a browser
+ * tab nobody could name wore YouTube's.
+ */
+const VYBECORD_LOGO = 'https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/kzWDAx29cZj5uygeMd2Bu.png';
+
 // ── Platform icons (external URLs — rendered by Discord image proxy) ──
 // Note: Discord no longer supports external URLs for small_image. Using compatible host.
+//
+// One per platform with a Discord application of its own (PLATFORM_DISCORD_APP_IDS
+// in backend.ts), and only those: a source missing here is a Vybecord card, with
+// VYBECORD_LOGO for its badge and Vybecord in its header (see rebuildTrackCache).
 const PLATFORM_ICONS: Record<string, [string, string]> = {
   // Streaming services
   spotify: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/ynkf4PMICGeuMIvv7CXpC.png', 'Spotify'],
   apple_music: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/ICa0AUJOip2kfiPnSCfDq.png', 'Apple Music'],
-  deezer: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Deezer'],
-  tidal: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Tidal'],
   amazon_music: [AMAZON_MUSIC_LOGO, 'Amazon Music'],
   soundcloud: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/AUyaLDvEnlp1O2fX4HTvX.png', 'SoundCloud'],
-  bandcamp: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Bandcamp'],
   youtube_music: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube Music'],
   youtube: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
   kick: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/MUt6rne1YSKthqduqQF4N.jpg', 'Kick'],
@@ -174,22 +184,52 @@ const PLATFORM_ICONS: Record<string, [string, string]> = {
   apple_tv: [APPLE_TV_LOGO, 'Apple TV'],
   crave: [CRAVE_LOGO, 'Crave'],
   crunchyroll: [CRUNCHYROLL_LOGO, 'Crunchyroll'],
-  // Browsers (YouTube / web player)
-  browser_chrome: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
-  browser_firefox: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
-  browser_edge: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
-  browser_brave: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
-  browser_opera: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/2Fhe7kDaQIQjvCtdlhlmo.png', 'YouTube'],
-  // Desktop players
-  vlc: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'VLC'],
-  foobar2000: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'foobar2000'],
-  musicbee: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'MusicBee'],
-  aimp: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'AIMP'],
-  winamp: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Winamp'],
-  mediamonkey: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'MediaMonkey'],
-  groove: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Groove Music'],
-  wmp: ['https://images.guns.lol/2d34137430fbdf92ffab3a07ade119c29de30536/VVjYzmfdMIF5hHA8SUnbi.gif', 'Windows Media Player'],
 };
+
+/**
+ * What the players with no application of their own are called, for the
+ * badge's hover text and the button. A browser is named after itself: a tab
+ * whose site nobody could tell is not YouTube, which is what all of them were
+ * called until the extension could name the site (web-pages.ts).
+ */
+const PLAYER_NAMES: Record<string, string> = {
+  deezer: 'Deezer', tidal: 'Tidal', bandcamp: 'Bandcamp',
+  browser_chrome: 'Chrome', browser_firefox: 'Firefox', browser_edge: 'Edge', browser_brave: 'Brave',
+  browser_opera: 'Opera', browser_vivaldi: 'Vivaldi', browser_zen: 'Zen',
+  vlc: 'VLC', foobar2000: 'foobar2000', musicbee: 'MusicBee', aimp: 'AIMP', winamp: 'Winamp',
+  mediamonkey: 'MediaMonkey', groove: 'Groove Music', wmp: 'Windows Media Player',
+};
+
+/** A browser tab Windows could not name and the extension did not either. */
+const isUnnamedTab = (d: TrackData) => !d.web_page && (d.media_source.startsWith('browser_') || d.media_source === 'unknown');
+
+/** Where a track plays, as the card names it: the site, the service, the player. */
+function whereName(d: TrackData): string {
+  const src = d.media_source || '';
+  return d.web_page?.name || PLATFORM_ICONS[src]?.[1] || PLAYER_NAMES[src] || '';
+}
+
+/** The placeholder a media session with no artist gets (buildTrack in native-media-source.ts). */
+const NO_ARTIST = 'Unknown';
+
+/**
+ * What the card shows where the artist goes, and whether it is a place rather
+ * than a person (no microphone in front of it, and no search for it behind).
+ *
+ * A page on a site Vybecord has no script for shows the site (Sam,
+ * 2026-12-17): its artist field holds whatever the page published, an
+ * uploader or nothing at all. A tab nobody could name shows its own artist
+ * when it has one, and otherwise the browser, where it used to say
+ * "🎤 Unknown".
+ */
+function cardArtist(d: TrackData): { text: string; place: boolean } {
+  if (d.web_page) return { text: d.web_page.name, place: true };
+  const artist = deduplicateArtist(d.track_name, d.artist_name);
+  if (isUnnamedTab(d) && (!artist || artist === NO_ARTIST)) {
+    return { text: PLAYER_NAMES[d.media_source] ?? '', place: true };
+  }
+  return { text: artist, place: false };
+}
 
 // ── Platform-specific large images, for a card with no picture of its own ──
 // An asset name uploaded to the platform's Discord application, or a full URL.
@@ -287,6 +327,8 @@ export class LyricsEngine {
 
   // Pre-computed no-lyrics display parts (avoid deduplicateArtist + toLowerCase per emit)
   private cachedDisplayArtist = '';
+  /** cachedDisplayArtist names a site or a browser, not an artist (cardArtist). */
+  private cachedArtistIsPlace = false;
   private cachedHasAlbum = false;
   private cachedInfoText = '';
   private cachedIsRedundantCtx = true;  // Pre-computed per track (avoids 3× toLowerCase per emit)
@@ -752,6 +794,7 @@ export class LyricsEngine {
     let artChanged = false;
     let modeChanged = false;
     let linkChanged = false;
+    let whereChanged = false;
 
     if (trackData) {
       /*
@@ -798,8 +841,23 @@ export class LyricsEngine {
         // Shorts only: one source sets it, once, so it cannot flicker.
         linkChanged = !!trackData.is_short
           && (trackData.artist_url ?? '') !== (this.trackData.artist_url ?? '');
+        // Where a tab plays can be learnt after it started: the extension
+        // reports its tabs on its own timing (web-pages.ts), and its report
+        // can name the site, or show the tab to be on a service after all.
+        // Badge, header, artist line, links and button all follow.
+        whereChanged = trackData.media_source !== this.trackData.media_source
+          || (trackData.web_page?.url ?? '') !== (this.trackData.web_page?.url ?? '')
+          || (trackData.web_page?.name ?? '') !== (this.trackData.web_page?.name ?? '');
       }
       this.trackData = trackData;
+    }
+
+    if (whereChanged) {
+      this.rebuildTrackCache();
+      this.rebuildNoLyricsCache();
+      this.lastLargeImage = '';
+      this.resetDedup();
+      this.emitUpdate();
     }
 
     // Force RPC update when album art changes (even without lyrics)
@@ -1549,15 +1607,23 @@ export class LyricsEngine {
     this.cachedLargeImage = art || platformLargeImage || DEFAULT_ART;
 
     // A film is found by its title alone: the episode line under it is no
-    // artist, and "S1 E3 · Name" in front of it finds nothing.
-    this.cachedSpotifySearch = platformSearchUrl(source, isFilmSource(source) ? d.track_name : `${d.artist_name} ${d.track_name}`);
+    // artist, and "S1 E3 · Name" in front of it finds nothing. Nor is the
+    // placeholder of a session that named no artist: a tab's title searched
+    // as "Unknown <title>".
+    this.cachedSpotifySearch = platformSearchUrl(source, isFilmSource(source) || d.artist_name === NO_ARTIST
+      ? d.track_name
+      : `${d.artist_name} ${d.track_name}`);
     this.cachedArtistSearch = platformSearchUrl(source, d.artist_name);
 
     // Buttons (stable per-track + config)
     this.rebuildButtons(d, source);
 
-    // Platform icon (reuse `source` from above)
-    this.cachedIcon = PLATFORM_ICONS[source] ?? null;
+    // Platform icon (reuse `source` from above). A player with no logo of its
+    // own has no application of its own either, and wears Vybecord's V on the
+    // Vybecord card: a site the extension has no script for, a tab nobody
+    // could name, Deezer, Tidal, a desktop player.
+    const ownLogo = PLATFORM_ICONS[source];
+    this.cachedIcon = ownLogo ?? [VYBECORD_LOGO, whereName(d) || 'Vybecord'];
     // Read here, before the hover text, which repeats a Short's verb. Anything
     // but Listening is Watching: those two are all a Short is offered.
     this.cfgShortsActivityType = (this.rpcConfig.rpc_shorts_activity_type as number) === 2 ? 2 : 3;
@@ -1573,8 +1639,12 @@ export class LyricsEngine {
     this.cfgRomanize = (this.rpcConfig.romanize_lyrics as boolean) === true;
     this.cfgRpcTranslate = (this.rpcConfig.rpc_translate_lyrics as boolean) === true;
     this.cfgTranslateLang = (this.rpcConfig.translate_target_lang as string) || 'en';
+    // On another platform's application, a Vybecord card says Vybecord: the
+    // header of a borrowed one used to read the name of whichever platform it
+    // borrowed (a desktop player has no name in PLATFORM_NAMES), or YouTube
+    // for a browser tab.
     this.cfgBorrowedName = (this.rpcConfig.borrowed_app as boolean) === true
-      ? (PLATFORM_NAMES[source] ?? '')
+      ? (ownLogo ? PLATFORM_NAMES[source] ?? '' : 'Vybecord')
       : '';
     this.cfgActivityType = (this.rpcConfig.rpc_activity_type as number) ?? 2;
     this.cfgStatusDisplay = (this.rpcConfig.rpc_status_display as string) || 'app';
@@ -1622,6 +1692,11 @@ export class LyricsEngine {
     if (d.is_local) {
       this.cachedDetailsUrl = '';
       this.cachedStateUrl = '';
+    } else if (d.web_page) {
+      // The page, and the site's front page behind its name: the one place
+      // that is sure to be where the tab was.
+      this.cachedDetailsUrl = d.web_page.url;
+      this.cachedStateUrl = d.web_page.home;
     } else if (d.media_source === 'kick' || d.media_source === 'twitch') {
       this.cachedDetailsUrl = d.spotify_url || d.context_url || '';
       // A stream's state field carries its category, which nothing links to.
@@ -1643,7 +1718,9 @@ export class LyricsEngine {
   private rebuildNoLyricsCache(): void {
     const d = this.trackData;
     if (!d) return;
-    this.cachedDisplayArtist = deduplicateArtist(d.track_name, d.artist_name);
+    const shown = cardArtist(d);
+    this.cachedDisplayArtist = shown.text;
+    this.cachedArtistIsPlace = shown.place;
     this.cachedHasAlbum = !!(d.album_name && d.album_name.trim());
     this.cachedContextName = getContextDisplayName(d, this.cfgShowPlaylist);
     // Mark context as redundant if empty OR if it matches album name exactly
@@ -1652,9 +1729,10 @@ export class LyricsEngine {
     // The link follows that same test. With a context worth showing the state
     // field shows it; without one it shows the artist, and used to link to the
     // playlist anyway.
-    if (!d.is_local && d.media_source !== 'kick' && d.media_source !== 'twitch' && !isFilmSource(d.media_source)) {
+    if (!d.is_local && !d.web_page && d.media_source !== 'kick' && d.media_source !== 'twitch' && !isFilmSource(d.media_source)) {
       this.cachedStateUrl = this.cachedIsRedundantCtx
-        ? (d.artist_url || this.cachedArtistSearch)
+        // A browser's name where the artist goes is no one to search for.
+        ? (shown.place ? '' : d.artist_url || this.cachedArtistSearch)
         : (d.context_url || d.artist_url || this.cachedArtistSearch);
     }
     // Shuffle / repeat indicator (appended to playlist/album, not track name)
@@ -1684,7 +1762,19 @@ export class LyricsEngine {
     if (btn1Label && btn1Url) {
       buttons.push({ label: truncate(btn1Label, 32), url: btn1Url });
     }
-    if (btn2Label && !d.is_local) {
+    if (btn2Label && !d.is_local && d.web_page) {
+      /*
+       * A site the extension has no script for: "Open on <site>", to the
+       * page (Sam, 2026-12-17), in place of the button that called every
+       * browser tab YouTube and led to a search there.
+       */
+      buttons.push({ label: truncate(`Open on ${d.web_page.name}`, 32), url: d.web_page.url });
+    } else if (btn2Label && !d.is_local && (this.isCC || PLATFORM_SEARCH[source])) {
+      // Only a service with a site to open has a button. A desktop player and
+      // a tab nobody could name have nowhere to send anyone: the first read
+      // "Listen on {platform}" over a web search, the second "Watch on
+      // YouTube" over a YouTube search, whatever the tab was on. A tab whose
+      // captions were found on YouTube is a YouTube video after all.
       // CC active → override to YouTube
       const effectiveSource = this.isCC ? 'youtube' : source;
       const btn2Resolved = platformButtonLabel(btn2Label, effectiveSource);
@@ -1847,14 +1937,15 @@ export class LyricsEngine {
             if (this.cachedDisplayArtist) parts.push(this.cachedDisplayArtist);
             if (this.cachedHasAlbum) parts.push(d.album_name);
           } else {
-            if (this.cachedDisplayArtist) parts.push(`🎤 ${this.cachedDisplayArtist}`);
+            if (this.cachedDisplayArtist) parts.push(this.cachedArtistIsPlace ? this.cachedDisplayArtist : `🎤 ${this.cachedDisplayArtist}`);
             if (this.cachedHasAlbum) parts.push(`💽 ${d.album_name}`);
           }
           largeText = truncate(parts.join(' | '), 128);
         }
       } else {
         // Kick/Twitch, a video's channel and a film's episode: not an artist, so no microphone.
-        const plain = d.media_source === 'kick' || d.media_source === 'twitch' || isFilmSource(d.media_source) || d.artist_is_channel;
+        const plain = d.media_source === 'kick' || d.media_source === 'twitch' || isFilmSource(d.media_source) || d.artist_is_channel
+          || this.cachedArtistIsPlace;
         state = this.cachedDisplayArtist ? truncate(plain ? this.cachedDisplayArtist : `🎤 ${this.cachedDisplayArtist}`, 128) : '  ';
         if (status) {
           largeText = truncate(status, 128);
@@ -1946,6 +2037,7 @@ export class LyricsEngine {
       // after the Short itself, which the first line already opens.
       state_url: stateIsLyric && !d.is_short ? this.cachedDetailsUrl : this.cachedStateUrl,
       large_url: this.cachedLargeUrl,
+      names_site: d.web_page ? true : undefined,
     };
 
     // Small icon — resolved from cached icon mode (no per-emit boolean casts)
@@ -2274,10 +2366,11 @@ const RE_LEADING_SEP = /^[\s\-–—|·•,:/]+/;
 function statusVars(d: TrackData, showPlaylist: boolean): Record<string, string> {
   return {
     title:    d.track_name || '',
-    artist:   deduplicateArtist(d.track_name, d.artist_name) || '',
+    // What the card shows there, the site in place of a page's artist included.
+    artist:   cardArtist(d).text,
     album:    d.album_name || '',
     playlist: getContextDisplayName(d, showPlaylist),
-    platform: PLATFORM_ICONS[d.media_source || '']?.[1] || '',
+    platform: whereName(d),
   };
 }
 
@@ -2315,10 +2408,10 @@ function renderStatusTemplate(tpl: string, vars: Record<string, string>): string
 function buildInfoText(d: TrackData, currentText: string, nextText: string, showPlaylist: boolean): string {
   // Concatenate shown texts once for fast substring check (avoids per-field .some().includes())
   const vis = currentText + '\0' + nextText;
-  const displayArtist = deduplicateArtist(d.track_name, d.artist_name);
+  const { text: displayArtist, place } = cardArtist(d);
   const parts: string[] = [];
   if (d.track_name && !vis.includes(d.track_name))   parts.push(`♫${d.track_name}`);
-  if (displayArtist && !vis.includes(displayArtist)) parts.push(`🎤${displayArtist}`);
+  if (displayArtist && !vis.includes(displayArtist)) parts.push(place ? displayArtist : `🎤${displayArtist}`);
   if (d.album_name && !vis.includes(d.album_name))   parts.push(`💽${d.album_name}`);
   const ctxName = getContextDisplayName(d, showPlaylist);
   // Skip context if it matches album name exactly (avoid redundancy)
@@ -2351,13 +2444,8 @@ const PLATFORM_SEARCH: Record<string, (q: string) => string> = {
   disney_plus:     q => `https://www.google.com/search?q=${encodeURIComponent(`site:disneyplus.com ${q}`)}`,
   paramount_plus:  q => `https://www.google.com/search?q=${encodeURIComponent(`site:paramountplus.com ${q}`)}`,
   crave:           q => `https://www.google.com/search?q=${encodeURIComponent(`site:crave.ca ${q}`)}`,
-  browser_chrome: q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_firefox:q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_edge:   q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_brave:  q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_opera:  q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_vivaldi:q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
-  browser_zen:    q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+  // No browser: a tab nobody could name is on no site we know, and a search
+  // for its title is a web search (platformSearchUrl), not a YouTube one.
 };
 
 /**
@@ -2400,9 +2488,11 @@ export function spotifyAppLink(url: string): string {
  *   image is (Apple Music's is looked up, see apple-music-link.ts).
  * - A local file: nothing. It is on no service, so a link could only be a
  *   search for it, the same reason details and state stay plain for it.
+ * - A page on a site the extension has no script for: that page.
  */
 function largeImageUrl(d: TrackData, search: string): string {
   if (d.is_local) return '';
+  if (d.web_page) return d.web_page.url;
   if (d.media_source === 'soundcloud') return d.spotify_url || search;
   if (d.media_source === 'youtube' || d.is_short || isFilmSource(d.media_source)) return d.video_url || search;
   return d.album_url || d.spotify_url || d.video_url || search;
@@ -2429,14 +2519,13 @@ function cardTitle(d: TrackData): string {
   return d.is_short ? `${SHORTS_TITLE_TAG} ${d.track_name}` : d.track_name;
 }
 
+/** The services a button can open: each has a search on its own site (PLATFORM_SEARCH). */
 const PLATFORM_NAMES: Record<string, string> = {
   spotify: 'Spotify', apple_music: 'Apple Music', deezer: 'Deezer',
   tidal: 'Tidal', amazon_music: 'Amazon Music', soundcloud: 'SoundCloud',
   bandcamp: 'Bandcamp', youtube_music: 'YouTube Music', youtube: 'YouTube', kick: 'Kick', twitch: 'Twitch',
   prime_video: 'Prime Video', netflix: 'Netflix', disney_plus: 'Disney+', paramount_plus: 'Paramount+',
   apple_tv: 'Apple TV', crave: 'Crave', crunchyroll: 'Crunchyroll',
-  browser_chrome: 'YouTube', browser_firefox: 'YouTube',
-  browser_edge: 'YouTube', browser_brave: 'YouTube', browser_opera: 'YouTube',
 };
 
 /** Replace platform name in button label dynamically.
@@ -2444,7 +2533,7 @@ const PLATFORM_NAMES: Record<string, string> = {
 function platformButtonLabel(label: string, source: string): string {
   const name = PLATFORM_NAMES[source];
   if (!name) return label;
-  const isVideo = source === 'youtube' || source === 'youtube_music' || isFilmSource(source) || source.startsWith('browser_');
+  const isVideo = source === 'youtube' || source === 'youtube_music' || isFilmSource(source);
   const verb = isVideo ? 'Watch' : 'Listen';
   // Template: {platform} → resolved name (also swap verb for video platforms)
   if (label.includes('{platform}')) {

@@ -1,3 +1,5 @@
+import type { WebPage } from './web-pages.js';
+
 // ── Normalized track data (source-agnostic) ──
 export interface TrackData {
   track_id: string;
@@ -71,6 +73,13 @@ export interface TrackData {
    */
   is_short?: boolean;
   /**
+   * The site a browser tab is on, for a tab Windows could not name and the
+   * extension could (web-pages.ts): a site with no script of its own in the
+   * extension. The card then goes up as Vybecord's, with the site's name
+   * where the artist goes and an "Open on <site>" button to the page.
+   */
+  web_page?: WebPage;
+  /**
    * The OS media session this reading came from, when it came from one.
    *
    * Lets the backend ask whose artwork is on disk before publishing it: the
@@ -132,6 +141,13 @@ export interface DiscordActivity {
   details_url?: string;
   state_url?: string;
   large_url?: string;
+  /**
+   * The card names a site the browser extension saw (TrackData.web_page):
+   * its header and second line stay out of the log, which is a file, because
+   * the privacy policy says Vybecord keeps nothing of what the extension
+   * reports about tabs. Never sent to Discord.
+   */
+  names_site?: boolean;
 }
 
 // ── Config schema ──

@@ -191,6 +191,24 @@ async function resolveThumb(key) {
 const FILM_SOURCES = new Set(['prime_video', 'netflix', 'disney_plus', 'paramount_plus', 'apple_tv', 'crave', 'crunchyroll']);
 export const isFilm = (source) => FILM_SOURCES.has(source);
 
+/**
+ * The platforms with a Discord application of their own (PLATFORM_DISCORD_APP_IDS
+ * in src/backend.ts). Everything else, a site the extension has no script for,
+ * a tab nobody could name, Deezer, a desktop player, goes up under Vybecord's.
+ */
+const OWN_APP_SOURCES = new Set(['spotify', 'apple_music', 'youtube', 'youtube_music', 'soundcloud',
+  'amazon_music', 'kick', 'twitch', ...FILM_SOURCES]);
+
+/**
+ * The name heading a track's Discord card when the card sets none of its own:
+ * the application's name, which for Vybecord's default one is "Vybecord ♪".
+ * A card borrowing another platform's application names itself (`name`).
+ */
+export const cardAppName = (source) => (OWN_APP_SOURCES.has(source) ? platformInfo(source)[0] : 'Vybecord ♪');
+
+/** Where a track plays, in a word: the site a tab is on when the extension named it, else the player. */
+export const whereLabel = (track) => track?.web_page?.name || platformInfo(track?.media_source)[0];
+
 /** Platform label + glyph for a media_source string. */
 export function platformInfo(source) {
   const map = {

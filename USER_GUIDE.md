@@ -165,7 +165,9 @@ The optional browser extension fixes that. **Settings → Integrations → Brows
 - **Firefox 140 or newer** (also Zen, LibreWolf, Waterfox, Floorp) — download `vybecord-extension-<version>-firefox.zip` from the [releases page](https://github.com/TheUnknownMurda/VybecordTS/releases/latest), open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the zip. Firefox removes temporary add-ons when it closes.
 - **Safari** isn't supported: there is no Safari for Windows.
 
-Its icon opens a settings page with a switch per site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll — all on by default, and the optional **Share my YouTube sign-in for captions** switch (off by default, see the captions section above).
+Its icon opens a settings page with a switch per site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll, and **Other sites** (see *Any other site* below) — all on by default, and the optional **Share my YouTube sign-in for captions** switch (off by default, see the captions section above).
+
+When you install it, your browser warns that the extension can *Read your browsing history*. That is the `tabs` permission, which lets it see the address of a tab: it sends the app the address and title of the tabs making sound on sites it has no script for, and nothing else, so the card can name the site. See *Any other site* below.
 
 Once it is loaded, the card shows **Connected** within half a minute, even with nothing playing, along with the version running, what it is sending and which sites are switched off in its settings. It says **Checking…** for the first half minute after Vybecord starts. After a Vybecord update that brings a newer extension, it says **Update needed**: click the reload arrow on the extension in your browser's extensions page.
 
@@ -277,6 +279,22 @@ The Amazon Music desktop app was already detected. With the extension (2.6.0 or 
 
 **Settings → Detection → Amazon Music** covers the app and the web player; it used to ride on **Other desktop apps**. Amazon Music has its own Discord application too, with its logo as the badge.
 
+### Any other site
+
+A video or a song on a site that has no card of its own (Facebook, Dailymotion, Vimeo, a news site…) goes up under the **Vybecord** application, with Vybecord's V as the badge on the picture. With the extension (2.7.0 or later):
+
+- the title, then **the site's name** where the artist goes;
+- **Open on** and the site's name as the button, to the page you are on;
+- the title opens that page, and the site's name opens the site's front page.
+
+The extension sends the app the address and the title of the tabs making sound on such sites, never a private window's, and never what follows `?` or `#` in an address, where sign-ins and searches live. Vybecord keeps them in memory only: each report replaces the last, they are dropped after 75 seconds, and the site leaves its card when that video or song ends. Nothing of them is written to your PC, not even the log. A server on your own network (Jellyfin, Plex, an address with a port) is never named. To stop sending addresses, turn off **Other sites** in the extension's settings: a card already naming a site loses it at once.
+
+Without the extension, Windows cannot say which site a tab is on. Such a card shows the page's own artist when it publishes one, or your browser's name (*Edge*, *Chrome*…), with no button: it used to pass for YouTube, with a YouTube search behind its button.
+
+Deezer, Tidal, Bandcamp and the desktop players (VLC, foobar2000, MusicBee, AIMP, Winamp…) have no Discord application of their own either: they go up under Vybecord, with the V as the badge, and keep their artist.
+
+After updating Vybecord, click the reload arrow on the extension in your browser's extensions page so it picks up the new permission.
+
 ### Two things playing at once
 
 On **Now playing**, open the **Source** menu and pick the one you want announced. It stays pinned until you pick **Automatic**.
@@ -306,7 +324,7 @@ No. Older versions did; this one does not. Both are optional extras: Spicetify a
 Anything that appears in the Windows media overlay: Spotify, browser tabs (YouTube, SoundCloud, Deezer…), VLC, foobar2000, MusicBee, AIMP, Apple Music, Tidal, Amazon Music.
 
 **Does my data leave my PC?**
-Track and artist names go to the lyrics services (LRCLib, Netease, Musixmatch, Genius) to look lyrics up, to Deezer and Apple's iTunes to find the album cover (and, for Apple Music, the album page the cover opens on Discord, as Spotify's does), and to Discord for the status. The cover your player shows (Spotify's, Apple Music's, a local file's) is published to Vybecord's cover store, stripped of its metadata, and only when there is none is a catalogue asked — switch that off under **Settings → Integrations → Cover images**. For a Twitch channel, the channel name goes to Twitch to get its title, picture and stream start. If you turn on translation, the lyric lines go to the translation service; if you enable Last.fm, your plays go there; if you sign in with your own Spotify app, Vybecord asks Spotify what you are playing. Your history, settings and imported lyrics stay local, unless you publish an entry to LRCLIB yourself. The full list is in the [privacy policy](https://theunknownmurda.github.io/VybecordTS/privacy/).
+Track and artist names go to the lyrics services (LRCLib, Netease, Musixmatch, Genius) to look lyrics up, to Deezer and Apple's iTunes to find the album cover (and, for Apple Music, the album page the cover opens on Discord, as Spotify's does), and to Discord for the status. The cover your player shows (Spotify's, Apple Music's, a local file's) is published to Vybecord's cover store, stripped of its metadata, and only when there is none is a catalogue asked — switch that off under **Settings → Integrations → Cover images**. For a Twitch channel, the channel name goes to Twitch to get its title, picture and stream start. For a page on another site, its name and address (without what follows `?` or `#`) go on your card, as any card's links do. If you turn on translation, the lyric lines go to the translation service; if you enable Last.fm, your plays go there; if you sign in with your own Spotify app, Vybecord asks Spotify what you are playing. Your history, settings and imported lyrics stay local, unless you publish an entry to LRCLIB yourself. The full list is in the [privacy policy](https://theunknownmurda.github.io/VybecordTS/privacy/).
 
 **Where are my files?**
 In `%APPDATA%\Vybecord` — paste that into Explorer.

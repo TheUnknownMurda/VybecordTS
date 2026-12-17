@@ -582,7 +582,11 @@ export class DiscordIPC {
       // the branch above and stay silent, so this reads as a history of what the
       // profile actually showed, which is the only way to answer "Discord is
       // showing the wrong player" without guessing.
-      log.info(`[PRESENCE] ${rpcActivity.name || '(app name)'} | ${rpcActivity.details || ''} | ${rpcActivity.state || ''}`);
+      // A card naming a site the extension saw keeps the site out of the log:
+      // the header and the second line are where its name goes.
+      log.info(activity.names_site
+        ? `[PRESENCE] (a site, not logged) | ${rpcActivity.details || ''} | (not logged)`
+        : `[PRESENCE] ${rpcActivity.name || '(app name)'} | ${rpcActivity.details || ''} | ${rpcActivity.state || ''}`);
       this.lastActivityJson = activityJson;
       this.lastActivityArgs = `{"pid":${this.pid},"activity":${activityJson}}`;
       payload = `{"cmd":"SET_ACTIVITY","args":${this.lastActivityArgs},"nonce":"${nonce}"}`;
