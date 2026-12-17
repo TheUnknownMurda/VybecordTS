@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vybecord",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Sends what you play on Spotify, YouTube, Twitch, Netflix, Disney+, Crunchyroll and other music and video sites to the Vybecord app.",
   "icons": {
     "16": "icons/icon16.png",
@@ -14,7 +14,7 @@
       "id": "vybecord@theunknownmurda.github.io",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["websiteContent"],
+        "required": ["websiteContent", "browsingActivity"],
         "optional": ["authenticationInfo"]
       }
     }
@@ -30,7 +30,7 @@
       "128": "icons/icon128.png"
     }
   },
-  "permissions": ["storage", "alarms"],
+  "permissions": ["storage", "alarms", "tabs"],
   "host_permissions": ["http://127.0.0.1:8888/*"],
   "optional_permissions": ["cookies"],
   "optional_host_permissions": ["https://*.youtube.com/*"],

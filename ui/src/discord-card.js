@@ -11,7 +11,7 @@
  * the engine keeps building cards while publishing is held back.
  */
 
-import { el, platformInfo, setArt, BLANK_ART } from './util.js';
+import { el, cardAppName, setArt, BLANK_ART } from './util.js';
 import { state, subscribe } from './state.js';
 import { presenceModel } from './discord-model.js';
 
@@ -115,7 +115,7 @@ export function discordPreview(opts = {}) {
     // Until the engine has built the first card for a new track, show what it
     // is about to say rather than the previous track's lines.
     activity = state.activity || { type: 2, details: t.track_name, state: t.artist_name };
-    appName = platformInfo(t.media_source)[0];
+    appName = cardAppName(t.media_source);
     draw(null, t);
 
     // The one thing about the lyric layout nobody would guess. Short enough

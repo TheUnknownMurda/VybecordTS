@@ -2,7 +2,7 @@
  * Options: one switch per site, plus whether the desktop app is reachable.
  *
  * The site list is repeated from background.js rather than imported — the
- * service worker is a classic script, and making it a module to share fourteen
+ * service worker is a classic script, and making it a module to share fifteen
  * strings would cost more than it saves.
  */
 
@@ -23,6 +23,7 @@ const SITES = [
   { key: 'appletv', name: 'Apple TV', detail: `tv.apple.com — ${FILM}` },
   { key: 'crave', name: 'Crave', detail: FILM },
   { key: 'crunchyroll', name: 'Crunchyroll', detail: 'the episode and where you are in it, plus the subtitles you have on when the player writes them as text' },
+  { key: 'other', name: 'Other sites', detail: 'the address (without what follows ? or #) and title of a tab making sound on any other site, so your card can name the site and link the page. Never a private window\'s' },
 ];
 
 const DEFAULTS = Object.fromEntries(SITES.map(s => [s.key, true]));

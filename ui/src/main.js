@@ -7,7 +7,7 @@
  * navigates back and forth.
  */
 
-import { $, $$, el, toast, platformInfo } from './util.js';
+import { $, $$, el, toast, whereLabel } from './util.js';
 import { state, subscribe, init } from './state.js';
 import { setNavigator } from './router.js';
 import { mountUpdateBanner } from './update-banner.js';
@@ -119,7 +119,7 @@ function paintStatus() {
     : count > 1 ? `${playing.length} of ${count} presences live`
     : 'Your status is live';
 
-  const sources = [...new Set(playing.map((t) => platformInfo(t.media_source)[0]))];
+  const sources = [...new Set(playing.map(whereLabel))];
   const mediaSub = !mediaSourceReady ? 'Detection is unavailable'
     : sources.length ? sources.join(' · ')
     : 'Nothing playing';

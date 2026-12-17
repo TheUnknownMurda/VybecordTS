@@ -51,8 +51,10 @@ import { AmazonMusicSource } from './core/amazon-music-source.js';
 import { FilmSource, isFilmSource, type FilmSite } from './core/film-source.js';
 import { FILM_SITES, filmSite } from './core/film-sites.js';
 import { ExtensionLink, EXTENSION_ALIVE_MS, normalizeExtensionHello } from './core/extension-link.js';
+import { BrowserTabs } from './core/web-pages.js';
 import { isBroadcastSource } from './core/broadcast-track.js';
 import { DiscordPool } from './core/discord-pool.js';
+import { presenceBudget } from './core/presence-budget.js';
 import { PresenceSlot, type LyricsState } from './core/presence-slot.js';
 import { fetchLyrics, fetchPlainLyrics, findCustomLyrics } from './core/provider.js';
 import {
@@ -110,7 +112,11 @@ const ARTIST_SPLIT_RE = /[,]/;  // Precompiled — used in recordPlay + artist k
  * spellings, and a source added to one would have fetched captions without
  * the other ever saying why none came.
  */
-function isYouTubeLike(source: string): boolean {
+function isYouTubeLike(track: TrackData): boolean {
+  const source = track.media_source;
+  // A tab the extension saw on another site is not YouTube, and captions
+  // found by its title would be some YouTube video's that shares it.
+  if (track.web_page) return false;
   return source === 'youtube' || source === 'youtube_music' || source.startsWith('browser_');
 }
 
@@ -457,6 +463,8 @@ export class VybecordBackend extends EventEmitter {
   private extensionLink = new ExtensionLink();
   /** Tells the window when the extension's last contact stops counting; see watchExtensionQuiet(). */
   private extensionQuietTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The tabs making sound, as the extension last reported them: what names a site Windows cannot (web-pages.ts). */
+  private browserTabs = new BrowserTabs();
   /** track_id → synced lyrics pushed from the Spotify web player. */
   private spotifyLyricsStore = new Map<string, LyricLine[]>();
   /** Discord sockets, one per application, shared by the slots. */
@@ -709,6 +717,7 @@ export class VybecordBackend extends EventEmitter {
     }
     this.media = new NativeMediaSource(this.mediaWorkerPath);
     this.media.setAdFilter(this.config.get('filter_spotify_ads') !== false);
+    this.media.setPageLookup(title => this.browserTabs.find(title, performance.now()));
     await this.media.start();
     if (!this.media.isReady) throw new Error('the media session monitor failed to initialise');
     log.info('Native media source started ✓');
@@ -1257,7 +1266,9 @@ export class VybecordBackend extends EventEmitter {
         // A pin outranks the stand-aside too: somebody pinned this very
         // session, and a candidate a pin accepts is that pin's alone (see
         // assignCandidates), so it cannot double up with the push elsewhere.
-        if (!this.isPinnedSource(src) && this.coveredByPush(src, track._session_id)) continue;
+        // A tab on a site the extension has no script for is no push's
+        // playback, whatever is pushing: its address says so (web-pages.ts).
+        if (!this.isPinnedSource(src) && !track.web_page && this.coveredByPush(src, track._session_id)) continue;
         out.push({
           track,
           service: src,
@@ -2246,7 +2257,7 @@ export class VybecordBackend extends EventEmitter {
             // are only reached after the local database and every lyrics
             // provider have missed, and a search that finds nothing just returns
             // empty.
-            if (isYouTubeLike(trackData.media_source)) {
+            if (isYouTubeLike(trackData)) {
               // Priority 0.5: Local DB FIRST for YouTube — user-imported lyrics beat auto-CC
               // YouTube titles like "Artist - Song (Official Video)" need extra matching:
               // try the full title, then strip "Artist - " prefix for better local DB hits
@@ -2362,7 +2373,13 @@ export class VybecordBackend extends EventEmitter {
               log.info(`[CC] No captions found — falling back to LRCLib/Netease...`);
               // Fall through to LRCLib/Netease fetch
             }
-            return fetchLyrics(trackData.track_name, trackData.artist_name, trackData.album_name, lyricsDuration, signal);
+            const found = await fetchLyrics(trackData.track_name, trackData.artist_name, trackData.album_name, lyricsDuration, signal);
+            // A page on a site with no script of its own keeps its title whole
+            // for the card (buildTrack in native-media-source.ts), so the
+            // "Artist - Song" split every tab used to get is tried here.
+            const dash = trackData.web_page && !found.length ? trackData.track_name.indexOf(' - ') : -1;
+            if (dash <= 0) return found;
+            return fetchLyrics(trackData.track_name.slice(dash + 3).trim(), trackData.track_name.slice(0, dash).trim(), trackData.album_name, lyricsDuration, signal);
           })()
         : Promise.resolve([]);
 
@@ -2447,7 +2464,7 @@ export class VybecordBackend extends EventEmitter {
       }
     } else {
       // No lyrics found
-      const isYt = isYouTubeLike(trackData.media_source);
+      const isYt = isYouTubeLike(trackData);
       // A live stream never reached a provider -- the fetch above is gated on
       // it -- so reporting that the lookup failed puts a fault in the log
       // that never happened, 41 times in one real session.
@@ -3126,6 +3143,22 @@ export class VybecordBackend extends EventEmitter {
     this.watchExtensionQuiet();
   }
 
+  /**
+   * The tabs making sound in one browser, from the extension's background.
+   *
+   * Looked at again only when the report changes what a session could be
+   * matched to: one comes with every hello, and most say what the last one
+   * did. Nothing of it is logged: the privacy policy promises the addresses
+   * are not kept, and the log is a file.
+   */
+  handleBrowserTabs(raw: unknown): void {
+    let changed = this.browserTabs.update(raw, performance.now());
+    // "Other sites" switched off in the extension: the pages already on cards
+    // go too, not only the next ones.
+    if (asRecord(raw).off === true && this.media?.forgetPages()) changed = true;
+    if (changed) this.reconcile(false);
+  }
+
   /** The extension's hello: its version, and which of its sites are switched off. */
   handleExtensionHello(raw: unknown): void {
     const hello = normalizeExtensionHello(raw);
@@ -3277,6 +3310,9 @@ export class VybecordBackend extends EventEmitter {
         if (!this.config.get('rpc_enabled') || this.presenceHidden || !slot.appId) return;
         this.pool.get(slot.appId)?.setActivity(activity);
       },
+      // The application is read per call, like the socket: a card that moved
+      // to another one paces itself against that one's changes.
+      presenceWait: () => slot.appId ? presenceBudget.wait(slot.appId) : 0,
     });
   }
 

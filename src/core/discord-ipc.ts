@@ -8,6 +8,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { createLogger } from './logger.js';
+import { presenceBudget } from './presence-budget.js';
 import type { DiscordActivity } from './types.js';
 
 const log = createLogger('DiscordIPC');
@@ -96,9 +97,11 @@ export class DiscordIPC {
   private lastLoggedLargeImage = '';
   private lastActivityArgs = '';
   private readonly pid = process.pid;
-  // Rate limiting: prevent rapid successive SET_ACTIVITY calls (Discord rate limit ~5 calls/5s)
+  // Burst guard: payloads closer than this are coalesced into the newest. It is
+  // not Discord's limit, which is five changes per twenty seconds for the whole
+  // profile (see presence-budget.ts); a payload past that is held by Discord.
   private lastSetActivityTime = 0;
-  private readonly SET_ACTIVITY_COOLDOWN_MS = 200; // Max 5 calls per second
+  private readonly SET_ACTIVITY_COOLDOWN_MS = 200;
   // Newest payload held back by that cooldown, and the timer that will send it.
   private pendingActivity: DiscordActivity | null = null;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -452,7 +455,7 @@ export class DiscordIPC {
    * Set Discord Rich Presence activity.
    * This is the hot-path — called on every lyric line change.
    * Optimized: builds JSON string directly to avoid intermediate object allocations.
-   * Rate-limited to prevent Discord IPC errors (max 5 calls/second).
+   * Coalesced to one payload per 200 ms; a change is recorded in presenceBudget.
    */
   setActivity(activity: DiscordActivity): void {
     if (!this.connected) return;
@@ -582,10 +585,16 @@ export class DiscordIPC {
       // the branch above and stay silent, so this reads as a history of what the
       // profile actually showed, which is the only way to answer "Discord is
       // showing the wrong player" without guessing.
-      log.info(`[PRESENCE] ${rpcActivity.name || '(app name)'} | ${rpcActivity.details || ''} | ${rpcActivity.state || ''}`);
+      // A card naming a site the extension saw keeps the site out of the log:
+      // the header and the second line are where its name goes.
+      log.info(activity.names_site
+        ? `[PRESENCE] (a site, not logged) | ${rpcActivity.details || ''} | (not logged)`
+        : `[PRESENCE] ${rpcActivity.name || '(app name)'} | ${rpcActivity.details || ''} | ${rpcActivity.state || ''}`);
       this.lastActivityJson = activityJson;
       this.lastActivityArgs = `{"pid":${this.pid},"activity":${activityJson}}`;
       payload = `{"cmd":"SET_ACTIVITY","args":${this.lastActivityArgs},"nonce":"${nonce}"}`;
+      // Only a change spends Discord's budget: it drops a repeat unseen.
+      presenceBudget.note(this.clientId);
     }
     this.sendFast(Opcode.FRAME, payload);
   }
@@ -615,9 +624,12 @@ export class DiscordIPC {
     }
     // The next payload is a fresh card, not a repeat of the one just cleared:
     // let it be logged as such rather than deduplicated into silence.
+    const shown = this.lastActivityJson !== '';
     this.lastActivityJson = '';
     this.lastActivityArgs = '';
     if (!this.connected) return;
+    // Taking a card down is a change too; clearing one already gone is not.
+    if (shown) presenceBudget.note(this.clientId);
     // Use request() to wait for Discord's ACK (not just the write callback).
     // Short timeout — if Discord doesn't respond, we still proceed with shutdown.
     await this.request(Opcode.FRAME, {
