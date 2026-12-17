@@ -14,6 +14,7 @@
 import { performance } from 'node:perf_hooks';
 import { findLyricIndex } from '../core/lrc-parser.js';
 import { createLogger } from '../core/logger.js';
+import { PRESENCE_SPACING_MS } from '../core/presence-budget.js';
 import { romanize } from '../core/romanize.js';
 import { getCachedTranslation, isTranslationWorthFetching, translateText } from '../core/translate.js';
 import { evictOldest } from '../core/utils.js';
@@ -80,6 +81,17 @@ const CC_RPC_MIN_PUSH_MS = 400;
  * than showing every line.
  */
 const MAX_COVERAGE_LAG_MS = 2_500;
+/**
+ * How far Kick's captions on the card may fall behind what is being said
+ * before the card skips ahead to the newest lines.
+ *
+ * Paced at one change every four seconds (see paceLive), a card shows two
+ * lines per change, eighty characters: faster than anyone speaks for long, so
+ * a card that fell behind during a burst catches up. Showing every line costs
+ * that delay; past this much, the card reads like a replay rather than what
+ * the stream is saying, and the lines in between are given up.
+ */
+const LIVE_MAX_LAG_MS = 12_000;
 const RPC_HEARTBEAT_MS = 5_000;       // Force RPC push every 5s even if text unchanged (keeps Discord UI fresh)
 const EMA_ALPHA = 0.3;            // Exponential moving average weight for latency
 const LYRIC_GAP_MS = 25_000;      // Switch to no-lyrics RPC display during gaps longer than this
@@ -213,6 +225,12 @@ export interface LyricsEngineCallbacks {
   onLyricChange: (current: string, next: string, prev: string) => number;
   /** Called to update Discord RPC with the full activity payload. */
   onRpcUpdate: (activity: DiscordActivity) => void;
+  /**
+   * How long this card should wait before it changes on Discord again, 0 if it
+   * may now (presence-budget.ts). Asked by live captions only, which have
+   * something new more often than Discord shows a change.
+   */
+  presenceWait?: () => number;
 }
 
 export class LyricsEngine {
@@ -325,6 +343,18 @@ export class LyricsEngine {
    * the title: no line older than this goes on top of a newer one.
    */
   private liveFloor = 0;
+  /**
+   * Kick's captions: the time of the newest line the card has shown in full,
+   * or skipped. Lines are told apart by time, since every report brings a new
+   * array and old lines drop off its front.
+   */
+  private liveShownThrough = 0;
+  /** The caption lines on the card, as they read when it was pushed. */
+  private liveCard: { time: number; text: string }[] = [];
+  /** When captions last changed the card, for their own spacing. */
+  private lastLivePushAt = -Infinity;
+  /** A line on the card has a translation now: worth a change of its own, in turn. */
+  private liveRedraw = false;
   private lastRecalibTime = 0;
 
   // Auto-offset detection: compensates for systematically early/late lyrics
@@ -666,6 +696,11 @@ export class LyricsEngine {
     this.buildGroupTable();
     this.currentIdx = paired ? lines.length - 2 : lines.length - 1;
     this.resetCoverage();
+    // Indexes move as old lines drop off the front: find the card's top line
+    // again by its time, so a republish shows what the card shows.
+    const top = this.liveCard.length ? lines.findIndex(l => l.time === this.liveCard[0].time) : -1;
+    if (top >= 0) this.shownIdx = top;
+    else this.liveCard = [];
     /*
      * A stream that has gone quiet goes back to its title and category after
      * the same wait as a song's instrumental break, rather than leaving the
@@ -973,6 +1008,9 @@ export class LyricsEngine {
     this.lyrics = [];
     this.liveLines = false;
     this.liveFloor = 0;
+    this.liveShownThrough = 0;
+    this.liveCard = [];
+    this.liveRedraw = false;
     this.currentIdx = -1;
     this.lastEmittedIdx = -1;
   }
@@ -1325,6 +1363,11 @@ export class LyricsEngine {
     const activity = this.buildActivity(current, next, idx);
     if (!activity) return false;
     this.callbacks.onRpcUpdate(activity);
+    // Paced captions: what the card now shows, and a change in their spacing.
+    if (this.pacesLive() && idx >= 0) {
+      this.liveCard = this.liveLinesAt(idx);
+      this.lastLivePushAt = performance.now();
+    }
     return true;
   }
 
@@ -1394,6 +1437,8 @@ export class LyricsEngine {
     const activity = this.buildActivity(current, next, idx);
     if (activity) this.callbacks!.onRpcUpdate(activity);
     this.shownIdx = idx;
+    // Whatever went out (the title, through a quiet), it was not paced lines.
+    this.liveCard = [];
     /*
      * Only a push that actually printed a lyric may claim to have covered one.
      *
@@ -1409,6 +1454,146 @@ export class LyricsEngine {
     // Behind means the song has left the pair just published, not merely that
     // it has left its first line — the second line is on the card too.
     return showedLyric && this.currentIdx > this.lastCoveredIdx;
+  }
+
+  /**
+   * Whether the card is showing Kick's captions, which pace themselves.
+   *
+   * Only Kick's, for now: a film's subtitles go through setLiveLines too, but
+   * a subtitle stays up for seconds and was not what this was measured on.
+   */
+  private pacesLive(): boolean {
+    return this.liveLines && this.cfgShowLyrics && !this.inLyricGap && this.lyrics.length > 0
+      && this.trackData?.media_source === 'kick';
+  }
+
+  /**
+   * Kick's captions onto the card, at the pace Discord actually shows a change.
+   *
+   * Discord changes a profile at most five times in twenty seconds, and past
+   * that holds the newest change back until a slot frees (presence-budget.ts).
+   * The captions used to go out as fast as they came, up to once a second, so
+   * the card made five quick changes and then sat on old words for the rest of
+   * the twenty seconds: replaying five minutes of a real broadcast's captions
+   * through that limit, the profile showed 72% of what was said, against the
+   * 89% the app sent, and stood still for up to thirty seconds.
+   *
+   * So the card changes once every four seconds at most, with whatever is new
+   * by then, and each change carries on from where the last one stopped (see
+   * pickLiveIdx) instead of jumping to the newest two lines and leaving out
+   * the ones said in between. On the same replay the profile then shows 90%,
+   * every line the app made, and is never more than one change behind the
+   * newest words for long: 1.9 s on average, against 1.5 s before, when
+   * the bursts were fresh and the freezes were not. Kick's speech-recognition
+   * captions, which change every few hundred milliseconds, went from 71% to
+   * 97% in a simulation of them over the same speech.
+   *
+   * With another card changing too (a song's lyrics), the captions take only
+   * what that card leaves: its changes go through on time, where before the
+   * captions' flood held them back by up to thirteen seconds.
+   */
+  private paceLive(forced: boolean): void {
+    const idx = this.pickLiveIdx();
+    if (this.cfgRpcTranslate && this.cfgTranslateLang) {
+      /*
+       * Ask for a line's translation as soon as it is finished, rather than
+       * when it goes on the card: by its turn on top, seconds later, it is
+       * there. Asked only at the push, the answer lands after it, and the
+       * change that would show it waits its turn four seconds on, when the
+       * card has usually moved on to the next lines.
+       */
+      for (let i = Math.max(idx, 0); i < this.lyrics.length; i++) {
+        if (!this.lyrics[i].open) this.translateForRpc(this.getDisplayText(i), this.cfgTranslateLang);
+      }
+    }
+    if (!forced && !this.liveDue(idx)) return;
+    if (!forced) {
+      /*
+       * The card's own spacing as well as the budget's: the budget only hears
+       * of a change once it has gone down the pipe, and the pipe holds one
+       * back for up to 200 ms when another went just before. Two pushes inside
+       * that would be one on Discord, and the lines the first one claimed to
+       * show would never have been there.
+       */
+      const now = performance.now();
+      const wait = Math.max(this.lastLivePushAt + PRESENCE_SPACING_MS - now, this.callbacks?.presenceWait?.() ?? 0);
+      if (wait > 0) {
+        if (!this.rpcFlushTimer) this.rpcFlushTimer = setTimeout(() => this.flushRpc(), wait);
+        return;
+      }
+    }
+    this.clearRpcFlush();
+    this.pushLive(idx);
+    // Still behind: come back for the rest as soon as the card may change,
+    // rather than whenever the next report or heartbeat happens along.
+    if (this.liveDue(this.pickLiveIdx())) {
+      this.rpcFlushTimer = setTimeout(() => this.flushRpc(), PRESENCE_SPACING_MS);
+    }
+  }
+
+  /**
+   * Which caption line goes on top of the card, the one after it under it.
+   *
+   * The newest pair, as setLiveLines found it — unless a line before it was
+   * never on the card in full. A line on the card while it was being said
+   * shows the words it had then; one said in full between two changes was
+   * never there at all. Then the card goes on from the oldest such line, two
+   * lines a change, until it has caught up: eighty characters every four
+   * seconds is more than anyone says for long. Unless that line is old enough
+   * that the card would read like a replay (LIVE_MAX_LAG_MS): then it skips.
+   */
+  private pickLiveIdx(): number {
+    const newest = this.currentIdx;
+    this.markLiveShown();
+    const lines = this.lyrics;
+    let oldest = -1;
+    for (let i = 0; i < lines.length; i++) {
+      // A line from before the card last went back to the title is not owed.
+      if (lines[i].time > this.liveShownThrough && lines[i].time >= this.liveFloor) {
+        oldest = i;
+        break;
+      }
+    }
+    if (oldest < 0 || oldest >= newest) return newest;
+    if (performance.now() - lines[oldest].time > LIVE_MAX_LAG_MS) return newest;
+    return oldest;
+  }
+
+  /** The caption lines a push at `idx` puts on the card: that one and the next. */
+  private liveLinesAt(idx: number): { time: number; text: string }[] {
+    return this.lyrics.slice(Math.max(idx, 0), idx + 2).map(l => ({ time: l.time, text: l.text }));
+  }
+
+  /** Whether the card shows other caption lines, or the same ones as they read before. */
+  private liveDue(idx: number): boolean {
+    if (this.liveRedraw) return true;
+    const want = this.liveLinesAt(idx);
+    const card = this.liveCard;
+    return want.length !== card.length
+      || want.some((l, i) => l.time !== card[i].time || l.text !== card[i].text);
+  }
+
+  /** A line on the card that has since finished as the card shows it is covered. */
+  private markLiveShown(): void {
+    for (const shown of this.liveCard) {
+      const line = this.lyrics.find(l => l.time === shown.time);
+      if (line && !line.open && line.text === shown.text) {
+        this.liveShownThrough = Math.max(this.liveShownThrough, shown.time);
+      }
+    }
+  }
+
+  private pushLive(idx: number): void {
+    const [current, next] = this.displayPair(idx);
+    const activity = this.buildActivity(current, next, idx);
+    if (activity) this.callbacks!.onRpcUpdate(activity);
+    this.lastLivePushAt = performance.now();
+    this.liveRedraw = false;
+    this.shownIdx = idx;
+    this.liveCard = this.liveLinesAt(idx);
+    // The lines above the top one were shown before, or are being skipped.
+    if (idx > 0) this.liveShownThrough = Math.max(this.liveShownThrough, this.lyrics[idx - 1].time);
+    this.markLiveShown();
   }
 
   /**
@@ -1501,7 +1686,9 @@ export class LyricsEngine {
      * long left.
      */
     const pairDue = this.currentIdx > this.lastCoveredIdx;
-    if (pairDue || shouldHeartbeat || forced) {
+    if (this.pacesLive()) {
+      this.paceLive(forced);
+    } else if (pairDue || shouldHeartbeat || forced) {
       const floorMs = forced ? 0 : this.isCC ? CC_RPC_MIN_PUSH_MS : RPC_MIN_PUSH_MS;
       const sinceRpc = now - this.lastRpcPushTime;
       if (sinceRpc >= floorMs) {
@@ -2055,6 +2242,15 @@ export class LyricsEngine {
    */
   private onTranslationArrived(trimmed: string): void {
     if (!this.running || !this.callbacks || !this.trackData) return;
+    if (this.pacesLive()) {
+      // Paced captions show it at their next change, never in a change of its
+      // own: one more change every four seconds is twice Discord's budget.
+      if (this.liveCard.some(l => l.text.trim() === trimmed)) {
+        this.liveRedraw = true;
+        this.paceLive(false);
+      }
+      return;
+    }
     if (performance.now() - this.lastRpcPushTime < TRANSLATION_REPUSH_MIN_MS) return;
 
     // The line on the card, not the line the clock is on: a translation is
@@ -2116,6 +2312,10 @@ export class LyricsEngine {
   private flushRpc(): void {
     this.rpcFlushTimer = null;
     if (!this.running || !this.callbacks || !this.trackData) return;
+    if (this.pacesLive()) {
+      this.paceLive(false);
+      return;
+    }
     if (this.pushLine()) {
       const floorMs = this.isCC ? CC_RPC_MIN_PUSH_MS : RPC_MIN_PUSH_MS;
       this.rpcFlushTimer = setTimeout(() => this.flushRpc(), floorMs);

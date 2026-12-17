@@ -53,6 +53,7 @@ import { FILM_SITES, filmSite } from './core/film-sites.js';
 import { ExtensionLink, EXTENSION_ALIVE_MS, normalizeExtensionHello } from './core/extension-link.js';
 import { isBroadcastSource } from './core/broadcast-track.js';
 import { DiscordPool } from './core/discord-pool.js';
+import { presenceBudget } from './core/presence-budget.js';
 import { PresenceSlot, type LyricsState } from './core/presence-slot.js';
 import { fetchLyrics, fetchPlainLyrics, findCustomLyrics } from './core/provider.js';
 import {
@@ -3277,6 +3278,9 @@ export class VybecordBackend extends EventEmitter {
         if (!this.config.get('rpc_enabled') || this.presenceHidden || !slot.appId) return;
         this.pool.get(slot.appId)?.setActivity(activity);
       },
+      // The application is read per call, like the socket: a card that moved
+      // to another one paces itself against that one's changes.
+      presenceWait: () => slot.appId ? presenceBudget.wait(slot.appId) : 0,
     });
   }
 
