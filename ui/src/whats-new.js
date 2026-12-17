@@ -48,6 +48,8 @@ const ICONS = {
   share: '<svg viewBox="0 0 24 24"><path d="M12 21H6a1 1 0 01-1-1V4a1 1 0 011-1h7l5 5v4"/><path d="M13 3v5h5M15 18h6M18.5 15.5L21 18l-2.5 2.5"/></svg>',
   window: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M7 12.5h10M7 16h6"/></svg>',
   plug: '<svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 01-12 0V8z"/><path d="M12 17v4"/></svg>',
+  // A speech bubble: the Discord server, where a question gets an answer.
+  chat: '<svg viewBox="0 0 24 24"><path d="M5 4.5h14a1 1 0 011 1v9a1 1 0 01-1 1h-8l-4.5 4v-4H5a1 1 0 01-1-1v-9a1 1 0 011-1z"/><path d="M8.5 10h0M12 10h0M15.5 10h0"/></svg>',
 };
 
 /**
@@ -56,6 +58,20 @@ const ICONS = {
  * telling about gets no entry.
  */
 const ENTRIES = [
+  {
+    version: '2.21.0',
+    headline: 'A video on any other site shows the site’s name, Kick captions keep pace with Discord, and YouTube captions lose their [Music] tags.',
+    items: [
+      ['logo', 'Any other site',
+        'A video on a site Vybecord has no card for (Facebook, Dailymotion, Vimeo…) went up as YouTube, with a YouTube search for a button. It shows under Vybecord now: the V badge, the site’s name where the artist goes and an Open on button to the page. It needs the browser extension 2.7.0, which asks to see your tabs: click the reload arrow on Vybecord in your browser’s extensions page. Deezer, Tidal and the desktop players wear the V too.'],
+      ['captions', 'Kick captions keep pace',
+        'Discord shows no more than five changes every twenty seconds on a profile. Kick captions went out as fast as they came, so the card froze for up to half a minute and lines never reached it. They now change about every four seconds, carry on where the card left off, and let a song on another card keep its timing.'],
+      ['wrench', 'No more [Music]',
+        'YouTube captions used as lyrics lose “[Music]”, “[Applause]” and the like, in any language, along with the notes inside a line. Captions already saved are cleaned too.'],
+      ['chat', 'A place to ask',
+        'A report gets no reply in the app. Report a problem, Help & setup and Settings → About now link to the Vybecord Discord server, where a question can get an answer and new versions are announced first.'],
+    ],
+  },
   {
     version: '2.20.0',
     headline: 'Disney+, Paramount+, Apple TV, Crave and Crunchyroll get cards of their own, and Amazon Music is recognised in your browser.',
