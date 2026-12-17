@@ -32,7 +32,7 @@
 
 <main class="doc">
   <h1>Privacy Policy</h1>
-  <p class="date">Vybecord browser extension and desktop app · Last updated 22 November 2026</p>
+  <p class="date">Vybecord browser extension and desktop app · Last updated 17 December 2026</p>
 
   <div class="callout">
     <p>
@@ -57,6 +57,12 @@
       The extension can also, if you turn it on, lend the app your YouTube sign-in for
       age-restricted captions. That switch is off unless you flip it; it is described
       below too.
+    </p>
+    <p>
+      On any other site, it tells the app which site a tab that is playing sound is on, so
+      your Discord card can name it: that tab's address and title, and nothing else. It
+      stays on your computer, and the app keeps none of it. See
+      <a href="#other-sites">Other sites</a>.
     </p>
   </div>
 
@@ -159,6 +165,85 @@
     <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.
   </p>
 
+  <h2 id="other-sites">Other sites: which site a tab making sound is on</h2>
+  <p>
+    Windows tells the desktop app what a browser tab is playing, but never which site it is
+    on. So a video on a site the extension has no script for used to show on your Discord
+    card as YouTube, the app's only guess. The extension now tells the app which site it is,
+    and the card names it: the site's name where the artist goes, and an <em>Open on</em>
+    button to the page.
+  </p>
+  <p>
+    <strong>Why it needs the <code>tabs</code> permission.</strong> It is what lets an
+    extension see a tab's address. When you install or update the extension, your
+    browser describes it in its broadest terms: <em>Read your browsing history</em> in Chrome,
+    Edge and the other Chromium browsers, access to your browser tabs in Firefox. What the
+    extension does with it is much narrower:
+  </p>
+  <ul>
+    <li>
+      <strong>Only the tabs making sound, right now.</strong> Not the other tabs you have
+      open, not the pages you visited before, and nothing at all about a silent tab.
+    </li>
+    <li>
+      <strong>Only the address and the title</strong> of such a tab, and the address without
+      anything after a <code>?</code> or a <code>#</code>, which is where sign-in tokens,
+      share links and searches live.
+    </li>
+    <li><strong>Never a tab in a private window.</strong></li>
+    <li>
+      <strong>Never a page the extension's own scripts read:</strong> the fourteen supported
+      sites report through their script, under their own switch, as described above.
+      Switching one off keeps it off.
+    </li>
+    <li>
+      <strong>Only to the desktop app on your computer,</strong> at <code>127.0.0.1</code>:
+      when a tab starts or stops making sound, when a tab making sound changes page, and
+      every 30 seconds with the check-in described below. A random identifier, made once by
+      the extension and kept in your browser profile, goes with it so that two browser
+      profiles do not overwrite each other's list. It names the profile, not you, and never
+      leaves your computer.
+    </li>
+  </ul>
+  <p>
+    <strong>How the app handles it.</strong> All of it stays on your computer, and none of
+    it is kept:
+  </p>
+  <ul>
+    <li>
+      The list is held in the app's memory and nowhere else. Each list replaces the one
+      before it, and one the extension stops refreshing (a browser you closed) is dropped
+      after 75 seconds.
+    </li>
+    <li>
+      No address, title or site name from it is ever written to disk: not in the listening
+      history, not in the app's log, not in any file. The log line that records what your
+      card shows leaves the site out. One thing it can change there: a song on Deezer's or
+      Tidal's website, which Vybecord knows, is recorded in the history and the log as Deezer
+      or Tidal, as their apps are; a page on any other site is recorded as your browser.
+    </li>
+    <li>
+      The app uses it for one thing: finding, by its title, which tab the media Windows
+      reports is playing in. The site found stays with that video or song, and is forgotten
+      when it ends.
+    </li>
+    <li>
+      A server on your own network is never named on a card: an IP address, a name without
+      a dot, a <code>.local</code> name, an address with a port. A Jellyfin or Plex server at
+      home stays a browser tab.
+    </li>
+  </ul>
+  <p>
+    What reaches Discord is what the card shows: the site's name, the page's address
+    without what follows <code>?</code> or <code>#</code>, and the site's front page. That
+    step is Discord's, like everything else on your card (see below).
+  </p>
+  <p>
+    <strong>Turning it off.</strong> The extension's options have an <em>Other sites</em>
+    switch, on by default. Off, the extension sends no address at all, and the app at once
+    takes the site off a card that was showing it.
+  </p>
+
   <h2>Where that data goes</h2>
   <p>
     To one place: <code>http://127.0.0.1:8888</code> &mdash; the Vybecord desktop app, on the
@@ -169,9 +254,10 @@
   </p>
   <p>
     The extension also tells the app that it is there. Every 30 seconds, and whenever
-    the browser wakes it, it sends its version number and its fourteen site switches to
-    the same address, whether or not anything is playing, so the app can show it as
-    connected. Nothing about what you play goes with it.
+    the browser wakes it, it sends its version number and its switches (the fourteen sites
+    and <em>Other sites</em>) to the same address, whether or not anything is playing, so
+    the app can show it as connected. Nothing about what you play goes with it; the list
+    of tabs making sound on <a href="#other-sites">other sites</a> follows it.
   </p>
   <p>
     One kind of request goes elsewhere, and it carries none of that. On
@@ -213,7 +299,9 @@
   <p>
     The desktop app then publishes what you are playing to your Discord profile, which
     is the purpose of installing it. On Kick and the film sites, that includes the captions
-    or subtitles on screen, when they are on: they are the card's lyrics. That step is
+    or subtitles on screen, when they are on: they are the card's lyrics. For a page on
+    another site, it includes the site's name and the page's address, as
+    <a href="#other-sites">described above</a>. That step is
     Discord's, and is covered by
     <a href="https://discord.com/privacy" target="_blank" rel="noopener">Discord's privacy policy</a>.
     If the app is not running, pushes from the extension simply fail and nothing happens.
@@ -329,10 +417,16 @@
   <h2>What is stored, and where</h2>
   <ul>
     <li>
-      <strong>Your per-site switches</strong> (which of the fourteen sites are enabled) are kept
-      in the browser's synced extension storage. If you are signed into your browser,
-      it syncs them across your devices the same way it syncs your bookmarks. They are
-      fourteen true/false values and nothing else.
+      <strong>Your per-site switches</strong> (which of the fourteen sites are enabled, and
+      <em>Other sites</em>) are kept in the browser's synced extension storage. If you are
+      signed into your browser, it syncs them across your devices the same way it syncs your
+      bookmarks. They are fifteen true/false values and nothing else.
+    </li>
+    <li>
+      <strong>A profile identifier</strong>: a random string the extension makes once and keeps
+      in the browser's local extension storage, under <code>instance</code>, sent with the
+      list of <a href="#other-sites">tabs making sound</a> so the app can tell two browser
+      profiles apart. It names the profile, not you, and is never synced.
     </li>
     <li>
       <strong>A tab identifier</strong>, on Twitch, Kick and the film sites: a random string kept
@@ -347,13 +441,18 @@
     </li>
   </ul>
   <p>
-    Uninstalling the extension removes the switches. The stream start time stays in that
-    site's storage until you clear the site's data in your browser.
+    Uninstalling the extension removes the switches and the profile identifier. The stream
+    start time stays in that site's storage until you clear the site's data in your browser.
   </p>
 
   <h2>What is never collected</h2>
   <ul>
-    <li>No browsing history, and no awareness of any tab other than the supported sites</li>
+    <li>
+      No browsing history. Of the tabs on other sites, the extension sees only those making
+      sound right now, and sends only their address and title, to the app on your computer
+      (<a href="#other-sites">see above</a>); never the pages you visited before, never a
+      private window's tab
+    </li>
     <li>No passwords, form data, or payment information</li>
     <li>No cookies, except YouTube's, and only if you turn on the switch described above</li>
     <li>No name, email address, or account identifier</li>
@@ -388,6 +487,14 @@
       can tell the desktop app it is running when nothing is playing.
     </li>
     <li>
+      <strong><code>tabs</code></strong> &mdash; to see the address and title of a tab making
+      sound on a site the extension has no script for, so your card can name the site
+      (<a href="#other-sites">see above</a>). Your browser presents it as reading your browsing
+      history; the extension reads only the tabs making sound, never a private window's, and
+      the app keeps nothing. Firefox also lists browsing activity among the data the
+      extension shares, when you install it.
+    </li>
+    <li>
       <strong>Optional: <code>cookies</code> and access to <code>youtube.com</code></strong>
       &mdash; asked for only when you turn on <em>Share my YouTube sign-in for captions</em>,
       to read YouTube's cookies for age-restricted captions. Not granted otherwise.
@@ -398,8 +505,9 @@
   <h2>Your control</h2>
   <p>
     Every site has its own switch in the extension's options, and turning one off stops
-    the reporting for that site immediately, without a page reload. The YouTube sign-in
-    switch is in the same place. Closing the desktop
+    the reporting for that site immediately, without a page reload. <em>Other sites</em>
+    has one too: off, no address of any tab is sent, and the app forgets the site it put on
+    a card. The YouTube sign-in switch is in the same place. Closing the desktop
     app stops everything. Uninstalling the extension removes it and its stored settings.
   </p>
   <p>
