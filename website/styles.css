@@ -380,6 +380,19 @@ kbd {
     display: flex;
   }
 }
+/* The Discord server is the sixth link in the bar and the first to go when
+   the bar runs short: where the links appear, at 820px, six of them pushed the
+   Download button past the edge, and the French labels need more room still.
+   It shows from 1000px; the footer links to the server at every width.
+   Measured with Inter, which is wider than Segoe UI. */
+.nav-links .nav-discord {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .nav-links .nav-discord {
+    display: block;
+  }
+}
 
 /* ── Section scaffolding ───────────────────────────────────────────────────── */
 
