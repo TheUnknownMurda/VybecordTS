@@ -61,7 +61,9 @@ It needs the desktop app to do anything at all — download it from
 https://theunknownmurda.github.io/VybecordTS/
 
 Each of the fourteen sites has its own switch, so you can report your music without
-reporting your streams, or the other way round. Your listening is sent to one
+reporting your streams, or the other way round. On any other site, the extension
+tells the app which site a tab making sound is on, so your status names the site
+instead of guessing; that has its own switch too. Your listening is sent to one
 place only — the app on your own machine, at 127.0.0.1. There is no server, no
 account, and no analytics. On Kick, the extension additionally asks Kick's own
 site about the channel or video you have open, the same way the page does.
@@ -85,9 +87,10 @@ Chrome requires one sentence, and rejects extensions whose stated purpose is
 broader than what the code does.
 
 ```
-Read the metadata of the media currently playing on fourteen supported sites and
-send it to the Vybecord desktop application on the same computer, so it can be
-displayed as the user's Discord status.
+Read the metadata of the media currently playing on fourteen supported sites, and
+the site of any other tab playing sound, and send it to the Vybecord desktop
+application on the same computer, so it can be displayed as the user's Discord
+status.
 ```
 
 The optional YouTube cookie switch sits inside that purpose rather than beside
@@ -103,8 +106,10 @@ Each of these is a separate box in the Chrome dashboard.
 **`storage`**
 
 ```
-Stores fourteen on/off switches, one per supported site, so the user's choice of
-which sites to report survives a browser restart. Nothing else is stored.
+Stores fifteen on/off switches, one per supported site and one for other sites,
+so the user's choice of what to report survives a browser restart, and one
+random id made once per browser profile, which the desktop app uses to keep two
+profiles' reports apart. Nothing else is stored.
 ```
 
 **`alarms`**
@@ -113,8 +118,25 @@ which sites to report survives a browser restart. Nothing else is stored.
 Wakes the extension's background every 30 seconds to tell the Vybecord desktop
 application on the same computer, at 127.0.0.1, that the extension is installed
 and running, including when nothing is playing, so the app can show it as
-connected. That message carries the extension's version and its fourteen site
-switches and nothing else. No other alarm is set.
+connected. That message carries the extension's version and its fifteen
+switches and nothing else; each wake also refreshes the list of tabs making
+sound (see `tabs`). No other alarm is set.
+```
+
+**`tabs`**
+
+```
+Windows tells the Vybecord desktop app what a browser tab is playing but never
+which site it is on, so a video on a site the extension has no script for was
+shown on the user's Discord status as YouTube. With this permission the
+extension reads the address and title of the tabs that are playing sound right
+now on sites it has no script for, and of no other tab, and posts them to the
+desktop app at 127.0.0.1, which
+names the site on the status and links the page. The address is sent without
+its query or fragment, and tabs in private windows are never read. Nothing is
+sent anywhere else, and the app keeps nothing: each list replaces the last one
+in memory, is dropped after 75 seconds, and nothing is written to disk. The user
+can turn it off with the "Other sites" switch in the extension's options.
 ```
 
 **Host permission — `http://127.0.0.1:8888/*`**
@@ -251,6 +273,15 @@ reporter's single purpose. Anything that changes a page again makes this
 sentence false, and moves the extension into a category reviewers read
 differently.
 
+**"Only the tabs making sound, never a private window's."** Holds as long as
+`audibleTabs` in `src/background.js` queries `{ audible: true }`, drops
+`incognito` tabs and the pages a script of its own reads (`OWN_PAGES`), and
+sends each address through `pageAddress` (no query or fragment), and the app
+keeps the reports in memory only
+(`src/core/web-pages.ts`, and the `[PRESENCE]` log line, which leaves a named
+site out). Sending any other tab, or writing an address anywhere, makes the
+`tabs` justification above and the privacy policy false.
+
 **"Reads cookies only when the user turns it on."** Holds as long as `cookies`
 and `https://*.youtube.com/*` stay under `optional_permissions` and
 `optional_host_permissions` in `manifest.json`, and `src/background.js` posts
@@ -295,9 +326,11 @@ extension pulled. So disclose it, and explain:
 - Tick **Authentication information** — with the optional switch on, the
   extension hands the youtube.com session cookies to the desktop app. The
   dashboard asks what the extension *can* do, not what it does by default.
+- Tick **Web history** — the extension hands the address of the tabs making
+  sound to the desktop app (the `tabs` permission), which names their site on
+  the status. Firefox's form of the same declaration is `browsingActivity`.
 - Leave every other category unticked. None of them apply: no PII, no
-  location, no web history, no personal communications, no financial or
-  health data.
+  location, no personal communications, no financial or health data.
 
 All three certifications are true and can be ticked:
 
@@ -337,7 +370,7 @@ session to fetch that video's captions. They are never sent to any server.
 
 At least one is required. 1280×800 or 640×400 for Chrome; 1366×768 for Edge.
 
-The options page is the obvious subject — it shows the fourteen site switches and
+The options page is the obvious subject — it shows the fifteen switches and
 the connection status, which is the whole interface. Open the extension's
 options in a tab, with the desktop app running so the status reads connected,
 and capture it at one of the sizes above.

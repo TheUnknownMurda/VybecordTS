@@ -14,7 +14,7 @@
  * Why? lists what stands between the song and the card — see why.js.
  */
 
-import { el, $, fmtTime, setArt, platformInfo, isFilm, toast, modal, BLANK_ART } from '../util.js';
+import { el, $, fmtTime, setArt, platformInfo, cardAppName, whereLabel, isFilm, toast, modal, BLANK_ART } from '../util.js';
 import { state, subscribe, setFocus, set, saveConfig, MAX_SLOTS } from '../state.js';
 import { goto } from '../router.js';
 import { discordPreview, hiddenReason } from '../discord-card.js';
@@ -344,7 +344,7 @@ let cardsKey = '';
 /** What a card is showing, in a word or two, for its header. */
 function cardSource(i) {
   const s = state.slots[i] || {};
-  if (s.track) return platformInfo(s.track.media_source)[0];
+  if (s.track) return whereLabel(s.track);
   return s.lastTrack ? 'Paused' : 'Idle';
 }
 
@@ -438,7 +438,7 @@ function paintMini(i) {
   // null, not undefined: undefined would fall back to the focused card's track.
   const reason = hiddenReason(t ?? null);
   const m = !reason && t
-    ? presenceModel(s.activity || { type: 2, details: t.track_name, state: t.artist_name }, { appName: platformInfo(t.media_source)[0] })
+    ? presenceModel(s.activity || { type: 2, details: t.track_name, state: t.artist_name }, { appName: cardAppName(t.media_source) })
     : null;
   const lines = reason ? ['Not on your profile', reason]
     : m ? m.lines.slice(0, 2)
@@ -676,7 +676,7 @@ function paintTrack(playing) {
   // A Short says so: the card it mirrors does too, [Shorts] leading its
   // title. "Shorts" alone, because "Watching on YouTube Shorts" ran past the
   // card at the smallest window.
-  const label = track.is_short ? 'Shorts' : platformInfo(track.media_source)[0];
+  const label = track.is_short ? 'Shorts' : whereLabel(track);
   /*
    * What leads the line says what the player is doing: the pulse while it
    * plays, a pause glyph when it stops, and for a stream the red LIVE tag

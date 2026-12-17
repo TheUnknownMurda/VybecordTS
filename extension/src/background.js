@@ -46,6 +46,9 @@ const ENDPOINT_SITE = {
 const SITES = [
   'spotify', 'youtube', 'soundcloud', 'bandcamp', 'amazonmusic', 'twitch', 'kick',
   'primevideo', 'netflix', 'disneyplus', 'paramountplus', 'appletv', 'crave', 'crunchyroll',
+  // Not a site: whether the tabs making sound are reported, so the app can
+  // name a site none of the scripts above reads (see sendTabs).
+  'other',
 ];
 
 /** Every site on by default: an extension that does nothing until configured is a bug report. */
@@ -94,7 +97,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
   }
   // The app's card lists the sites switched off here; tell it now rather than
-  // at the next hello, half a minute later.
+  // at the next hello, half a minute later. The hello brings the tabs with it,
+  // so "Other sites" switched off reaches the app at once too.
   if (switched) void hello(true);
 });
 
@@ -320,8 +324,137 @@ async function hello(force = false) {
     setBadge(true);
   } catch {
     setBadge(false);
+    return;
+  }
+  // The app forgets a report after 75 seconds (TAB_REPORT_MS in
+  // src/core/web-pages.ts), so every hello brings the tabs again.
+  void sendTabs();
+}
+
+/**
+ * Naming the sites the scripts above do not read.
+ *
+ * Windows tells the app what a tab plays, never which site it is on, so a video
+ * on any other site went up on Discord as YouTube, the app's one guess. With
+ * the `tabs` permission this worker can see a tab's address; it sends the
+ * address and title of each tab making sound right now, and the app matches
+ * one to what Windows reports by its title (src/core/web-pages.ts). The card
+ * then names the site and links the page.
+ *
+ * Only tabs making sound, never the rest; none a script above reads (their
+ * own switches cover them, OWN_PAGES); never a private window's (the app
+ * would put its site on a public card); no query or fragment (pageAddress);
+ * only to the app at 127.0.0.1. The app keeps nothing of it: each report
+ * replaces the last. Sent when a tab starts or stops making sound or a
+ * playing tab changes page, and with every hello. The "Other sites" switch
+ * sends an empty list instead, marked `off` so the app also drops the pages
+ * it already put on cards.
+ */
+const TABS_PATH = '/api/tabs';
+/** Nobody plays more at once; the app keeps no more than this either. */
+const MAX_TABS = 10;
+/** A page changing title and address and starting its video is one burst of events: one report. */
+const TABS_DEBOUNCE_MS = 400;
+let tabsTimer = null;
+
+/**
+ * This profile's id, so the app keeps two profiles' reports apart: each sends
+ * its own list every 30 seconds, and one with nothing playing would otherwise
+ * wipe the other's. Random, made once, kept in this profile's storage.
+ */
+const instance = chrome.storage.local.get('instance').then(async ({ instance: id }) => {
+  if (typeof id === 'string' && id) return id;
+  const made = crypto.randomUUID();
+  await chrome.storage.local.set({ instance: made });
+  return made;
+}).catch(() => '');
+
+/** Longest address sent; a longer one is sent as its site's front page. */
+const MAX_ADDRESS = 1024;
+
+/**
+ * What the app is told of a tab's address: the site and the page, never the
+ * query or the fragment, where sign-in tokens, share keys and search terms
+ * live. The app would drop them anyway; they need not leave the browser.
+ */
+function pageAddress(raw) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    const page = `${u.protocol}//${u.host}${u.pathname}`;
+    return page.length <= MAX_ADDRESS ? page : `${u.protocol}//${u.host}/`;
+  } catch {
+    return '';
   }
 }
+
+/** A manifest match pattern as a test on a whole address. */
+function patternTest(pattern) {
+  const m = /^(\*|https?):\/\/(\*|\*\.[^/*]+|[^/*]+)(\/.*)$/.exec(pattern);
+  if (!m) return null;
+  const [, scheme, host, path] = m;
+  const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+  const hostRe = host === '*' ? '[^/]+'
+    : host.startsWith('*.') ? `(?:[^/]+\\.)?${esc(host.slice(2))}`
+    : esc(host);
+  return new RegExp(`^${scheme === '*' ? 'https?' : scheme}://${hostRe}${path.split('*').map(esc).join('.*')}$`);
+}
+
+/**
+ * The pages one of the scripts above reads, from the manifest's own patterns.
+ * Those report through their script and its switch: a site switched off in
+ * the options stays off, rather than coming back as an "other site".
+ */
+const OWN_PAGES = (chrome.runtime.getManifest().content_scripts || [])
+  .flatMap((cs) => cs.matches || [])
+  .map(patternTest)
+  .filter(Boolean);
+
+async function audibleTabs() {
+  // `tabs` missing (a browser that loaded an older manifest): nothing to say.
+  if (!chrome.tabs?.query) return [];
+  const tabs = await chrome.tabs.query({ audible: true });
+  return tabs
+    .filter((t) => !t.incognito && !OWN_PAGES.some((re) => re.test(t.url || '')))
+    .map((t) => ({ url: pageAddress(t.url || ''), title: (t.title || '').slice(0, 512) }))
+    .filter((t) => t.url)
+    .slice(0, MAX_TABS);
+}
+
+async function sendTabs() {
+  // The switch must be the user's, not the default: see `ready`.
+  await ready;
+  let tabs = [];
+  if (enabled.other) {
+    try { tabs = await audibleTabs(); } catch { tabs = []; }
+  }
+  try {
+    await fetch(APP_BASE + TABS_PATH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instance: await instance, tabs, ...(enabled.other ? {} : { off: true }) }),
+    });
+  } catch {
+    // The app is not running. The next change or hello tries again.
+  }
+}
+
+function tabsChanged() {
+  clearTimeout(tabsTimer);
+  tabsTimer = setTimeout(() => {
+    tabsTimer = null;
+    void sendTabs();
+  }, TABS_DEBOUNCE_MS);
+}
+
+// Registered at the top level, so the browser wakes this worker for them.
+// Chrome passes every change of every tab (Firefox could filter, Chrome
+// cannot), so the test is here: sound starting or stopping, or a tab making
+// sound moving to another page or title.
+chrome.tabs?.onUpdated.addListener((_id, change, tab) => {
+  if ('audible' in change || (tab.audible && ('url' in change || 'title' in change))) tabsChanged();
+});
+chrome.tabs?.onRemoved.addListener(tabsChanged);
 
 async function keepSayingHello() {
   try {
