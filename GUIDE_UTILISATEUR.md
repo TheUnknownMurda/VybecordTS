@@ -112,6 +112,8 @@ Les sous-titres sont un recours : ils ne servent que si aucune parole synchronis
 
 Toutes les vidéos n'ont pas de sous-titres, et la vidéo doit être retrouvable par son titre et sa chaîne : le navigateur dit à Windows ce qui joue, mais pas sur quelle page — Vybecord la cherche donc sur YouTube.
 
+Ce qui n'est pas dit est retiré des lignes : les balises comme **[Music]**, **[Applause]** ou **[Musique]**, et les ♪ autour des lignes chantées. Le **[ __ ]** que YouTube met à la place d'un mot censuré reste.
+
 Une vidéo **à âge restreint** affiche « 🔞 CC unavailable » : YouTube ne donne ses sous-titres qu'à un compte connecté dont l'âge est vérifié. Si tu la regardes dans un navigateur avec l'extension, active **Share my YouTube sign-in for captions** dans les options de l'extension (désactivé par défaut ; ton navigateur demande la permission). L'extension passe alors tes cookies YouTube à Vybecord, seulement pour les vidéos à âge restreint, et les sous-titres remplacent la ligne 🔞 quelques secondes plus tard. Vybecord garde les cookies en mémoire seulement. Un navigateur qui n'est pas connecté à YouTube n'a rien à prêter.
 
 ### Les paroles sont décalées
@@ -165,7 +167,9 @@ L'extension navigateur optionnelle corrige ça. **Settings → Integrations → 
 - **Firefox 140 ou plus récent** (aussi Zen, LibreWolf, Waterfox, Floorp) — télécharge `vybecord-extension-<version>-firefox.zip` depuis la [page des releases](https://github.com/TheUnknownMurda/VybecordTS/releases/latest), ouvre `about:debugging#/runtime/this-firefox`, clique sur **Charger un module complémentaire temporaire** et choisis le zip. Firefox retire les modules temporaires à sa fermeture.
 - **Safari** n'est pas pris en charge : Safari n'existe pas sur Windows.
 
-Son icône ouvre une page de réglages avec un interrupteur par site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll — tous actifs par défaut, et l'interrupteur optionnel **Share my YouTube sign-in for captions** (désactivé par défaut, voir la section sur les sous-titres plus haut).
+Son icône ouvre une page de réglages avec un interrupteur par site — Spotify, YouTube, SoundCloud, Bandcamp, Amazon Music, Twitch, Kick, Prime Video, Netflix, Disney+, Paramount+, Apple TV, Crave, Crunchyroll, et **Other sites** (voir *Tous les autres sites* plus bas) — tous actifs par défaut, et l'interrupteur optionnel **Share my YouTube sign-in for captions** (désactivé par défaut, voir la section sur les sous-titres plus haut).
+
+À l'installation, ton navigateur avertit que l'extension peut *lire ton historique de navigation*. C'est la permission `tabs`, qui lui permet de voir l'adresse d'un onglet : elle envoie à l'appli l'adresse et le titre des onglets qui font du son sur les sites qu'elle ne lit pas déjà, rien d'autre, pour que la carte puisse nommer le site. Voir *Tous les autres sites* plus bas.
 
 Une fois l'extension chargée, le panneau affiche **Connected** en moins d'une demi-minute, même quand rien ne joue, avec la version qui tourne, ce qu'elle envoie et les sites coupés dans ses réglages. Il affiche **Checking…** pendant la première demi-minute après le démarrage de Vybecord. Après une mise à jour de Vybecord qui apporte une extension plus récente, il affiche **Update needed** : clique sur la flèche de rechargement de l'extension dans la page des extensions de ton navigateur.
 
@@ -200,7 +204,7 @@ Avec l'extension, un onglet Twitch ou Kick a une carte pour ce qu'il affiche :
 
 Le nom et la photo de la chaîne viennent de Twitch lui‑même (et du site de Kick sur Kick) : la carte ne s'ouvre plus sur le nom de quelqu'un d'autre ni sur ton propre avatar pendant que la page charge. L'image reste celle de la chaîne, la catégorie s'affiche quand on la survole, et un clic dessus ouvre la page de la catégorie (Just Chatting, le jeu en cours…). Sur Kick, ce lien demande l'extension 2.2.3 ou plus récente ; avant, l'image ouvre la chaîne. Après une mise à jour de Vybecord, clique sur la flèche de rechargement de l'extension dans la page des extensions de ton navigateur pour qu'elle prenne la nouvelle version.
 
-**Les sous-titres de Kick comme paroles.** Active les sous-titres (**CC**) dans le lecteur de Kick et, sur une chaîne en direct ou une rediffusion, ce qui se dit s'affiche sur la carte comme les paroles d'une chanson : la ligne d'avant en haut et, en dessous, la ligne en train d'être dite, qui s'allonge mot à mot à mesure que le lecteur les affiche. La fenêtre **Now playing** les marque **Live captions** (simplement **Captions** sur une rediffusion). Ça marche avec les deux sortes que Kick propose : les sous-titres fournis avec le stream, et ceux que Chrome tire du son du stream. L'extension les lit sur le lecteur, donc elle ne les voit que s'ils sont activés, et la carte revient au titre du stream quand personne n'a parlé depuis 25 secondes. Si tu avances ou recules dans une rediffusion, les lignes repartent de là où tu arrives. Avec la traduction activée, chaque ligne est traduite une fois complète. Quand ça parle vite, le lecteur de Kick saute lui-même des lignes faute de place, et celles-là ne peuvent pas arriver sur la carte non plus. L'interrupteur **Lyrics** les garde dans la fenêtre seulement, ou les coupe, comme n'importe quelles paroles. Les streams et rediffusions Twitch, et les clips des deux sites, n'ont pas de paroles.
+**Les sous-titres de Kick comme paroles.** Active les sous-titres (**CC**) dans le lecteur de Kick et, sur une chaîne en direct ou une rediffusion, ce qui se dit s'affiche sur la carte comme les paroles d'une chanson : la ligne d'avant en haut et, en dessous, la ligne en train d'être dite. La fenêtre **Now playing** suit le lecteur mot à mot. La carte Discord, elle, change au plus une fois toutes les quatre secondes, parce que Discord n'affiche pas plus de cinq changements par vingt secondes sur un profil ; chaque changement reprend là où le précédent s'est arrêté, donc aucune ligne n'est sautée. Quand ça parle vite, la carte peut prendre quelques secondes de retard, et elle saute en avant si le retard dépasse 12 secondes. Avec des paroles sur une autre carte en même temps, les sous-titres se contentent de ce que cette carte laisse de la limite de Discord, et changent moins souvent. La fenêtre **Now playing** les marque **Live captions** (simplement **Captions** sur une rediffusion). Ça marche avec les deux sortes que Kick propose : les sous-titres fournis avec le stream, et ceux que Chrome tire du son du stream. L'extension les lit sur le lecteur, donc elle ne les voit que s'ils sont activés, et la carte revient au titre du stream quand personne n'a parlé depuis 25 secondes. Si tu avances ou recules dans une rediffusion, les lignes repartent de là où tu arrives. Avec la traduction activée, chaque ligne est traduite une fois complète. Quand ça parle vite, le lecteur de Kick saute lui-même des lignes faute de place, et celles-là ne peuvent pas arriver sur la carte non plus. L'interrupteur **Lyrics** les garde dans la fenêtre seulement, ou les coupe, comme n'importe quelles paroles. Les streams et rediffusions Twitch, et les clips des deux sites, n'ont pas de paroles.
 
 ### Shorts YouTube
 
@@ -277,6 +281,22 @@ L'application Amazon Music pour Windows était déjà détectée. Avec l'extensi
 
 **Settings → Detection → Amazon Music** couvre l'application et le lecteur web ; avant, c'était **Other desktop apps**. Amazon Music a lui aussi sa propre application Discord, avec son logo comme badge.
 
+### Tous les autres sites
+
+Une vidéo ou une chanson sur un site qui n'a pas de carte à lui (Facebook, Dailymotion, Vimeo, un site de nouvelles…) s'affiche sous l'application **Vybecord**, avec le V de Vybecord comme badge sur l'image. Avec l'extension (2.7.0 ou plus récente) :
+
+- le titre, puis **le nom du site** à la place de l'artiste ;
+- **Open on** et le nom du site comme bouton, vers la page où tu es ;
+- le titre ouvre cette page, et le nom du site ouvre sa page d'accueil.
+
+L'extension envoie à l'appli l'adresse et le titre des onglets qui font du son sur ces sites, jamais ceux d'une fenêtre privée, et jamais ce qui suit `?` ou `#` dans une adresse, là où se trouvent les connexions et les recherches. Vybecord les garde en mémoire seulement : chaque envoi remplace le précédent, ils sont oubliés après 75 secondes, et le site quitte sa carte quand la vidéo ou la chanson se termine. Rien n'est écrit sur ton PC, même pas dans le journal. Un serveur sur ton propre réseau (Jellyfin, Plex, une adresse avec un port) n'est jamais nommé. Pour ne plus envoyer d'adresses, coupe **Other sites** dans les réglages de l'extension : une carte qui nomme déjà un site le perd aussitôt.
+
+Sans l'extension, Windows ne peut pas dire sur quel site est un onglet. La carte montre alors l'artiste que la page publie, s'il y en a un, sinon le nom de ton navigateur (*Edge*, *Chrome*…), sans bouton : avant, un tel onglet passait pour YouTube, avec une recherche YouTube derrière son bouton.
+
+Deezer, Tidal, Bandcamp et les lecteurs pour Windows (VLC, foobar2000, MusicBee, AIMP, Winamp…) n'ont pas non plus d'application Discord à eux : ils s'affichent sous Vybecord, avec le V comme badge, et gardent leur artiste.
+
+Après la mise à jour de Vybecord, clique sur la flèche de rechargement de l'extension dans la page des extensions de ton navigateur pour qu'elle prenne la nouvelle permission.
+
 ### Deux choses jouent en même temps
 
 Sur **Now playing**, ouvre le menu **Source** et choisis le lecteur que tu veux afficher. Il reste épinglé jusqu'à ce que tu choisisses **Automatic**.
@@ -306,7 +326,7 @@ Non. Les anciennes versions le demandaient, plus celle-ci. Ce sont deux bonus op
 Tout ce qui apparaît dans l'encart média de Windows : Spotify, les onglets de navigateur (YouTube, SoundCloud, Deezer…), VLC, foobar2000, MusicBee, AIMP, Apple Music, Tidal, Amazon Music.
 
 **Est-ce que mes données sortent de mon PC ?**
-Les titres et artistes sont envoyés aux services de paroles (LRCLib, Netease, Musixmatch, Genius) pour chercher les paroles, à Deezer et iTunes d'Apple pour trouver la pochette (et, pour Apple Music, la page de l'album que la pochette ouvre sur Discord, comme celle de Spotify), et à Discord pour le statut. La pochette que montre ton lecteur (celle de Spotify, d'Apple Music, d'un fichier local) est publiée sur le stockage de pochettes de Vybecord, sans ses métadonnées, et un catalogue n'est consulté que s'il n'y en a pas — désactivable dans **Settings → Integrations → Cover images**. Pour une chaîne Twitch, le nom de la chaîne part chez Twitch pour obtenir son titre, son image et l'heure de début du stream. Si tu actives la traduction, les lignes de paroles partent au service de traduction ; si tu actives Last.fm, tes écoutes y vont aussi ; si tu te connectes avec ta propre app Spotify, Vybecord demande à Spotify ce que tu écoutes. L'historique, les réglages et les paroles importées restent en local, sauf si tu publies toi-même une entrée sur LRCLIB. La liste complète est dans la [politique de confidentialité](https://theunknownmurda.github.io/VybecordTS/privacy/).
+Les titres et artistes sont envoyés aux services de paroles (LRCLib, Netease, Musixmatch, Genius) pour chercher les paroles, à Deezer et iTunes d'Apple pour trouver la pochette (et, pour Apple Music, la page de l'album que la pochette ouvre sur Discord, comme celle de Spotify), et à Discord pour le statut. La pochette que montre ton lecteur (celle de Spotify, d'Apple Music, d'un fichier local) est publiée sur le stockage de pochettes de Vybecord, sans ses métadonnées, et un catalogue n'est consulté que s'il n'y en a pas — désactivable dans **Settings → Integrations → Cover images**. Pour une chaîne Twitch, le nom de la chaîne part chez Twitch pour obtenir son titre, son image et l'heure de début du stream. Pour une page d'un autre site, son nom et son adresse (sans ce qui suit `?` ou `#`) vont sur ta carte, comme les liens de n'importe quelle carte. Si tu actives la traduction, les lignes de paroles partent au service de traduction ; si tu actives Last.fm, tes écoutes y vont aussi ; si tu te connectes avec ta propre app Spotify, Vybecord demande à Spotify ce que tu écoutes. L'historique, les réglages et les paroles importées restent en local, sauf si tu publies toi-même une entrée sur LRCLIB. La liste complète est dans la [politique de confidentialité](https://theunknownmurda.github.io/VybecordTS/privacy/).
 
 **Où sont mes fichiers ?**
 Dans `%APPDATA%\Vybecord` — colle ce chemin dans l'explorateur.
@@ -318,4 +338,4 @@ Ta configuration, ta base de paroles et ton historique sont conservés. Windows 
 
 ## Support
 
-Un souci ? Utilise **Settings → About → Report a problem** dans l'appli (aussi sur **Help & setup**), ou ouvre un ticket sur [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues).
+Un souci ? Utilise **Settings → About → Report a problem** dans l'appli (aussi sur **Help & setup**), ou ouvre un ticket sur [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues). Un rapport ne reçoit pas de réponse dans l'appli : pour une question ou une idée, rejoins le [serveur Discord de Vybecord](https://discord.gg/Bn7YnY2Dn2), aussi accessible depuis **Settings → About** et **Help & setup**.
