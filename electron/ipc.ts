@@ -36,6 +36,7 @@ import {
 import { ytDlpStatus, ytDlpDropDir } from '../src/core/youtube-captions.js';
 import { sanitizeEdits, publishFailure, LrclibPublishError } from '../src/core/lrclib-publish.js';
 import { readLyricsImportFile, type SharedLyrics } from '../src/core/lyrics-share.js';
+import { postReport, threadNameFor } from '../src/core/bug-report.js';
 import { SIGN_IN_CANCELLED } from '../src/core/spotify-auth.js';
 import {
   extensionPath, extensionExists, detectBrowsers, bundledExtensionVersion,
@@ -553,13 +554,10 @@ export function registerIpc(
       footer: { text: 'Vybecord Bug Report' },
     };
 
-    const resp = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ embeds: [embed] }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!resp.ok) throw new Error(`Webhook returned ${resp.status}`);
+    // A forum post titled with the summary when the webhook sits in a forum,
+    // a plain message otherwise — see bug-report.ts.
+    const postedAs = await postReport(webhookUrl, { embeds: [embed] }, threadNameFor(sanitizeDiscord(data.summary)));
+    log.info(`Bug report sent as a ${postedAs === 'forum' ? 'forum post' : 'channel message'}`);
 
     // Counted only after the send succeeds, so a failed attempt does not eat
     // the user's quota.

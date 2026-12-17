@@ -338,4 +338,4 @@ Your config, lyrics database and history all carry over. Windows alone does not 
 
 ## Support
 
-Something broken? Use **Settings → About → Report a problem** in the app (also on **Help & setup**), or open an issue on [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues).
+Something broken? Use **Settings → About → Report a problem** in the app (also on **Help & setup**), or open an issue on [GitHub](https://github.com/TheUnknownMurda/VybecordTS/issues). A report gets no reply in the app: for a question or an idea, join the [Vybecord Discord server](https://discord.gg/Bn7YnY2Dn2), also linked from **Settings → About** and **Help & setup**.

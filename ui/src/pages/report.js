@@ -7,7 +7,7 @@
  * through IPC.
  */
 
-import { el, toast } from '../util.js';
+import { el, toast, DISCORD_INVITE } from '../util.js';
 import { state } from '../state.js';
 
 const api = window.vybecord;
@@ -36,8 +36,8 @@ export function render(root) {
 
   // Whether reporting works is a property of the build, so it is asked once.
   api.bugReportAvailable()
-    .then((ok) => body.replaceChildren(ok ? formCard() : unavailableCard()))
-    .catch(() => body.replaceChildren(unavailableCard()));
+    .then((ok) => body.replaceChildren(ok ? formCard() : unavailableCard(), answerCard()))
+    .catch(() => body.replaceChildren(unavailableCard(), answerCard()));
 }
 
 function formCard() {
@@ -103,5 +103,26 @@ function unavailableCard() {
       class: 'btn btn-primary', text: 'Open GitHub issues',
       onclick: () => api.openExternal(ISSUES_URL),
     }),
+  ]);
+}
+
+/**
+ * A report goes one way: it lands in a channel only the maintainer reads, and
+ * nothing can come back to the app. Someone who needs an answer would send a
+ * report and wait for a reply that has no way to reach them; this says so, and
+ * points at the place where one can.
+ */
+function answerCard() {
+  return el('div', { class: 'card' }, [
+    el('div', { class: 'row' }, [
+      el('div', {}, [
+        el('div', { class: 'row-label', text: 'Need an answer?' }),
+        el('div', { class: 'row-desc', text: 'A report gets no reply here. Ask on the Vybecord Discord server instead.' }),
+      ]),
+      el('button', {
+        type: 'button', class: 'btn btn-sm', text: 'Join the server',
+        onclick: () => api.openExternal(DISCORD_INVITE),
+      }),
+    ]),
   ]);
 }

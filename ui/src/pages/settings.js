@@ -7,7 +7,7 @@
  * of those switches raises.
  */
 
-import { el, toggleRow, selectRow, inputRow, toast } from '../util.js';
+import { el, toggleRow, selectRow, inputRow, toast, DISCORD_INVITE } from '../util.js';
 import { state, subscribe, saveConfig } from '../state.js';
 import { goto } from '../router.js';
 import { discordPreview } from '../discord-card.js';
@@ -809,6 +809,9 @@ function aboutCat(body) {
       ]),
       actionRow('Something wrong?', 'Goes straight to the maintainer, with the current track if you allow it.', [
         btn('Report a problem', () => goto('report')),
+      ]),
+      actionRow('Discord server', 'Ask for help, suggest an idea, and hear about new versions first.', [
+        btn('Join', () => api.openExternal(DISCORD_INVITE)),
       ]),
       actionRow('Keyboard', '1 to 4 jump between sections. Ctrl+Q quits.', []),
       actionRow('Quit Vybecord', 'Closes the app and takes your status down. Closing the window only hides it while Close to tray is on.', [

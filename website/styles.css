@@ -161,6 +161,7 @@ h1, h2, h3, h4 {
   font-weight: 500;
   color: var(--fg-3);
   transition: color 0.15s;
+  white-space: nowrap;
 }
 
 .nav-links a:hover { color: var(--fg); }
@@ -1044,6 +1045,14 @@ section { position: relative; }
 /* ============================================================ responsive */
 
 @media (max-width: 980px) {
+  /*
+   * Six nav links stop fitting 28px apart below about 840px: at 800 the
+   * Discord link squeezed "How it works" onto three lines. Tighter gaps keep
+   * one line down to 761px, where the links hide, with ~10px to spare there
+   * (measured with Inter loaded; 16px left none).
+   */
+  .nav-inner { gap: 20px; }
+  .nav-links { gap: 14px; }
   .hero { padding-top: 128px; }
   .hero-grid { grid-template-columns: 1fr; gap: 72px; }
   .hero-text { text-align: center; }
