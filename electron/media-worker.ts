@@ -50,6 +50,15 @@ if (!port) throw new Error('media-worker must be run as a worker thread');
 
 const post = (msg: WorkerOut): void => port.postMessage(msg);
 
+/** The song the main thread was last told each session is on (see 'resync'). */
+const told = new Map<string, string>();
+const songOf = (media: MediaProps): string => `${media.title}\n${media.artist}`;
+
+const postMedia = (id: string, media: MediaProps): void => {
+  told.set(id, songOf(media));
+  post({ t: 'media', id, media });
+};
+
 let monitor: { destroy(): void } | null = null;
 
 try {
@@ -70,14 +79,22 @@ try {
   const mon = new SMTCMonitor();
   monitor = mon;
 
-  mon.on('session-added', (_id: string, info: MediaInfo) => post({ t: 'added', info }));
-  mon.on('session-removed', (id: string) => post({ t: 'removed', id }));
-  mon.on('session-media-changed', (id: string, media: MediaProps) => post({ t: 'media', id, media }));
+  mon.on('session-added', (id: string, info: MediaInfo) => {
+    told.set(id, songOf(info.media));
+    post({ t: 'added', info });
+  });
+  mon.on('session-removed', (id: string) => {
+    told.delete(id);
+    post({ t: 'removed', id });
+  });
+  mon.on('session-media-changed', postMedia);
   mon.on('session-timeline-changed', (id: string, timeline: TimelineProps) => post({ t: 'timeline', id, timeline }));
   mon.on('session-playback-changed', (id: string, playback: PlaybackInfo) => post({ t: 'playback', id, playback }));
 
   // Seed the main thread with whatever is already open.
-  post({ t: 'ready', sessions: SMTCMonitor.getMediaSessions() });
+  const open = SMTCMonitor.getMediaSessions();
+  for (const info of open) told.set(info.sourceAppId, songOf(info.media));
+  post({ t: 'ready', sessions: open });
 
   port.on('message', (msg: WorkerIn) => {
     if (msg.t === 'stop') {
@@ -91,6 +108,17 @@ try {
       } catch {
         info = null;
       }
+      /*
+       * A change of song the events did not bring.
+       *
+       * Windows only says that something about the session changed. The addon
+       * then reads what, and drops the event without a word when that reading
+       * fails; nothing says either that two changes in quick succession are
+       * read in order. One lost or late left the main thread on a song already
+       * skipped until the song changed again. This is a reading of what plays
+       * now, so if it names another song, that is the one to go by.
+       */
+      if (info?.media.title && songOf(info.media) !== told.get(msg.id)) postMedia(msg.id, info.media);
       // The thumbnail is already on the main thread from the media event, and
       // it is by far the biggest part of the payload — drop it so a resync
       // every few seconds does not copy a cover across threads each time.

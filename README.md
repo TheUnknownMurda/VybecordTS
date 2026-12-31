@@ -114,7 +114,7 @@ Spotify Web API (your own app, optional) ──► polled with your sign-in ─�
 ```
 
 - The WinRT addon runs on a **worker thread**. Electron's main thread is a single-threaded COM apartment, and in that apartment the media-session calls never return.
-- **Position is extrapolated, not polled.** Players publish their position only every few seconds (Spotify about every 4.5 s). Each update becomes an *anchor* (a position plus a monotonic timestamp). The position is projected forward from the anchor and resynchronised every 3 s. The anchor only moves when the player reports a value it hasn't reported before.
+- **Position is extrapolated, not polled.** Players publish their position only every few seconds (Spotify about every 4.5 s). Each update becomes an *anchor* (a position plus a monotonic timestamp). The position is projected forward from the anchor and resynchronised every 3 s. The anchor only moves when the player reports a value it hasn't reported before. The same reading corrects the song, should the app have missed a change of it.
 - **The extensions talk to the app over loopback** (`127.0.0.1:8888`), and only extension origins are accepted. See [Extension push endpoint](#extension-push-endpoint).
 - **Spotify's API is read into the same shape as the Spicetify extension's push**, through the same code, so a song keeps its identity when one hands over to the other. It stands by while Spicetify reports.
 - **Lyrics are scheduled, not polled.** The engine sets a timer for the exact moment the next line starts, compensates for measured Discord IPC latency, and recalibrates when the player reports a seek.
