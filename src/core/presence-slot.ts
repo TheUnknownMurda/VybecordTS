@@ -16,6 +16,7 @@
  */
 
 import { LyricsEngine } from '../sync/lyrics-engine.js';
+import { SkipHold } from './skip-hold.js';
 import type { TrackData, LyricLine, DiscordActivity } from './types.js';
 
 /** What the window is told on each lyric tick. */
@@ -50,6 +51,10 @@ export class PresenceSlot {
    * away, so the preview is right the moment the card goes back up.
    */
   lastActivity: DiscordActivity | null = null;
+  /** Whether songs are being skipped here, and until when the card waits for one to last. */
+  readonly skips = new SkipHold();
+  /** Sends the card once that wait is over. */
+  holdTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * The song this presence stopped on, for as long as its player holds it
    * paused. Kept apart from `paused` so a song hidden by a detection switch
