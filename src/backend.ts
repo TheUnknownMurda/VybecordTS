@@ -1525,6 +1525,8 @@ export class VybecordBackend extends EventEmitter {
       const first = this.slots[0];
       if (!first.track) this.releaseSlotApp(first);
     }
+    // Before the engine starts, which publishes the new card at once.
+    slot.skips.started(track.track_id, cand.push ? 0 : this.pollIntervalMs);
     if (slot.primary) this.recordPlay(track);
     this.emit('trackUpdate', track, slot.index);
     this.onNewTrack(slot, track).catch(e => log.error(`[NEW TRACK] Error: ${e}`));
@@ -1814,6 +1816,7 @@ export class VybecordBackend extends EventEmitter {
       slot.track = null;
       slot.trackKey = '';
       slot.cacheKey = '';
+      this.dropHeldCard(slot);
       slot.engine.stop();
       // Before the track comes down, so the window goes straight from the
       // song playing to the song paused, never through "Waiting for a player".
@@ -3308,12 +3311,39 @@ export class VybecordBackend extends EventEmitter {
         // clock, and stopping it would mean re-seeking on every return. Only
         // the publish is dropped.
         if (!this.config.get('rpc_enabled') || this.presenceHidden || !slot.appId) return;
+        if (this.holdsCard(slot)) return;
         this.pool.get(slot.appId)?.setActivity(activity);
       },
       // The application is read per call, like the socket: a card that moved
       // to another one paces itself against that one's changes.
       presenceWait: () => slot.appId ? presenceBudget.wait(slot.appId) : 0,
     });
+  }
+
+  /**
+   * Whether this presence's card has to wait, because songs are being skipped
+   * (see skip-hold.ts).
+   *
+   * A card held back is not kept. When the wait is over the engine is asked for
+   * the one that is right by then, with the lyrics if they came in meanwhile.
+   */
+  private holdsCard(slot: PresenceSlot): boolean {
+    const wait = slot.skips.wait();
+    if (wait > 0 && !slot.holdTimer) {
+      slot.holdTimer = setTimeout(() => {
+        slot.holdTimer = null;
+        if (slot.track) this.refreshPresence(slot);
+      }, wait);
+      slot.holdTimer.unref?.();
+    }
+    return wait > 0;
+  }
+
+  /** The song stopped: a card still held back must not go up after it. */
+  private dropHeldCard(slot: PresenceSlot): void {
+    if (slot.holdTimer) clearTimeout(slot.holdTimer);
+    slot.holdTimer = null;
+    slot.skips.stopped();
   }
 
   /**
@@ -3895,6 +3925,7 @@ export class VybecordBackend extends EventEmitter {
         clearTimeout(slot.appIdSwitchTimer);
         slot.appIdSwitchTimer = null;
       }
+      this.dropHeldCard(slot);
       // 1. Abort in-flight fetches (lyrics, album art)
       if (slot.fetchAbort) {
         slot.fetchAbort.abort();

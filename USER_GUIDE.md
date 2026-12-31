@@ -149,6 +149,10 @@ The delay lives in **Settings → Discord presence → Away after**, and the swi
 
 Once no player has anything at all, presence 1 shows **Listening to Vybecord · Nothing playing** with the Vybecord logo. For its first five seconds Discord's Active Now list still shows the last player's icon beside it; then the card moves onto Vybecord's own application and the icon follows. To show nothing at all instead, turn on **Hide when paused**.
 
+### I skip several songs and my card does not show each one
+
+On purpose. Discord passes on at most five changes of your profile every twenty seconds, so sending every song you skip left your friends looking at one you had already left. The first song you skip to shows at once. After that your card goes straight to the song you stop on, about a second after your last skip. The Vybecord window follows every one.
+
 ### The cover does not show on Discord (but shows in the window)
 
 The window reads the artwork straight off your disk. Discord cannot — it needs a URL. So Vybecord publishes the cover your player shows (Spotify's, Apple Music's, or the one inside a local file) to its own cover store, and Discord loads it from there: never the audio, and with camera and location tags stripped first. That is **Settings → Integrations → Cover images → Publish the player's cover**, on by default.

@@ -66,6 +66,27 @@ function padMin2(s: string): string { return s.length < 2 ? s + ' ' : s; }
 const MAX_URL_LEN = 256;
 const urlOk = (u: string | undefined): u is string => !!u && u.length <= MAX_URL_LEN;
 
+/** Burst guard: payloads closer than this are coalesced into the newest. */
+const SET_ACTIVITY_COOLDOWN_MS = 200;
+/**
+ * How long a card waits for Discord to answer the one before it (see holdMs).
+ *
+ * The answer takes a few milliseconds when Discord knows the cover and one
+ * request to its servers when it does not. Past this, that request is stuck,
+ * and the newest card may well need none.
+ */
+const REPLY_WAIT_MS = 1_500;
+/** First wait before a card Discord refused is sent again; doubled at each refusal in a row. */
+const RETRY_MS = 2_000;
+const RETRY_MAX_MS = 30_000;
+
+/**
+ * What Discord made of a SET_ACTIVITY: it is on the profile; it failed for a
+ * reason that may pass; it was refused for what it holds; or it was, and the
+ * same card without the offending field will do.
+ */
+type Answer = 'shown' | 'failed' | 'invalid' | 'fixed';
+
 export class DiscordIPC {
   private socket: net.Socket | null = null;
   private clientId: string;
@@ -97,14 +118,22 @@ export class DiscordIPC {
   private lastLoggedLargeImage = '';
   private lastActivityArgs = '';
   private readonly pid = process.pid;
-  // Burst guard: payloads closer than this are coalesced into the newest. It is
-  // not Discord's limit, which is five changes per twenty seconds for the whole
-  // profile (see presence-budget.ts); a payload past that is held by Discord.
+  /** When a card last went out. */
   private lastSetActivityTime = 0;
-  private readonly SET_ACTIVITY_COOLDOWN_MS = 200;
-  // Newest payload held back by that cooldown, and the timer that will send it.
-  private pendingActivity: DiscordActivity | null = null;
+  /**
+   * The card this connection should be showing, null for none: the newest one
+   * asked for, sent or not. Kept because sending it once is not always enough
+   * (see answered).
+   */
+  private wanted: DiscordActivity | null = null;
+  /** Whether `wanted` still has to go out, and the timer that will see to it. */
+  private pending = false;
   private pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Number of the newest card sent, until Discord answers it; 0 after. */
+  private cardInFlight = 0;
+  /** The next go at a card Discord refused, and how many it refused in a row. */
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private refusals = 0;
   // Activity types Discord's IPC actually accepts for third-party Rich
   // Presence — Streaming(1) and Custom(4) are hard-rejected (error code 4000).
   private static readonly VALID_ACTIVITY_TYPES = new Set([0, 2, 3, 5]);
@@ -243,6 +272,7 @@ export class DiscordIPC {
 
     this.socket.on('close', () => {
       this.connected = false;
+      this.forgetCards();
       this.rejectPending('IPC disconnected');
       // A close we asked for — an idle socket the pool let go — is not a
       // warning; only Discord dropping us is.
@@ -325,20 +355,28 @@ export class DiscordIPC {
 
     // Log Discord errors (SET_ACTIVITY rejections, etc.)
     const evt = data.evt as string | undefined;
-    if (evt === 'ERROR' || (data.data as Record<string, unknown>)?.code) {
+    const code = Number((data.data as Record<string, unknown>)?.code) || 0;
+    let answer: Answer = 'shown';
+    if (evt === 'ERROR' || code) {
       log.warn(`Discord IPC error: ${JSON.stringify(data)}`);
       const message = String((data.data as Record<string, unknown>)?.message ?? '');
+      // From 4000 up it is the card itself Discord objects to, and it would
+      // object again; below, something went wrong on its side.
+      answer = code >= 4000 ? 'invalid' : 'failed';
       if (!this.largeUrlRejected && message.includes('large_url')) {
         this.largeUrlRejected = true;
         // The rejected payload never reached the card; let the next push through
         // as new rather than deduplicated against it.
         this.lastActivityJson = '';
+        answer = 'fixed';
         log.warn('This Discord client does not accept a link on the cover — sending the cover without one.');
       }
     }
 
-    // Resolve pending request by nonce
     const nonce = data.nonce as string | undefined;
+    if (nonce?.startsWith('sa-')) this.answered(Number(nonce.slice(3)), answer);
+
+    // Resolve pending request by nonce
     if (nonce && this.pendingResolves.has(nonce)) {
       const entry = this.pendingResolves.get(nonce)!;
       clearTimeout(entry.timer);
@@ -454,8 +492,6 @@ export class DiscordIPC {
   /**
    * Set Discord Rich Presence activity.
    * This is the hot-path — called on every lyric line change.
-   * Optimized: builds JSON string directly to avoid intermediate object allocations.
-   * Coalesced to one payload per 200 ms; a change is recorded in presenceBudget.
    */
   setActivity(activity: DiscordActivity): void {
     if (!this.connected) return;
@@ -477,25 +513,132 @@ export class DiscordIPC {
      * matters — only the intermediate states go, which is what a coalescing
      * throttle is for.
      */
-    const now = performance.now();
-    const sinceLast = now - this.lastSetActivityTime;
-    if (sinceLast < this.SET_ACTIVITY_COOLDOWN_MS) {
-      this.pendingActivity = activity;
-      if (!this.pendingTimer) {
-        this.pendingTimer = setTimeout(() => {
-          this.pendingTimer = null;
-          const queued = this.pendingActivity;
-          this.pendingActivity = null;
-          if (queued) this.setActivity(queued);
-        }, this.SET_ACTIVITY_COOLDOWN_MS - sinceLast);
-      }
+    this.wanted = activity;
+    this.pending = true;
+    this.flush();
+  }
+
+  /**
+   * How long the newest card has to wait before it may go out: 200 ms after the
+   * one before it, and until Discord has answered that one.
+   *
+   * Discord works on every update at once. It looks up a card's pictures first,
+   * with a request to its own servers for a cover it has not seen, and puts the
+   * card on the profile when that comes back (read in its web client, December
+   * 2026). So cards sent back to back landed in whatever order their covers did:
+   * after a few quick skips, the card of a song already skipped came down on top
+   * of the one playing and stayed there until the next push, up to ten seconds
+   * later in a song with lyrics. The answer is sent once the card is up, so one
+   * card at a time keeps them in order, and what was skipped while it waited is
+   * never sent.
+   *
+   * Not for ever, though. Past REPLY_WAIT_MS the newest goes without its answer,
+   * and answered() puts right whatever lands after it.
+   *
+   * None of this is Discord's limit, which is five changes per twenty seconds
+   * for the whole profile (see presence-budget.ts); a payload past that is held
+   * by Discord.
+   */
+  private holdMs(): number {
+    const since = performance.now() - this.lastSetActivityTime;
+    return (this.cardInFlight ? REPLY_WAIT_MS : SET_ACTIVITY_COOLDOWN_MS) - since;
+  }
+
+  /** Send the newest card if it may go, else come back when it may. */
+  private flush(): void {
+    this.stopTimers();
+    if (!this.pending) return;
+    const wait = this.holdMs();
+    if (wait > 0) {
+      this.pendingTimer = setTimeout(() => this.flush(), wait);
       return;
     }
-    this.lastSetActivityTime = now;
-    // A caller got through by hand, so anything queued behind it is stale. The
-    // timer is left to fire on an empty queue rather than cancelled — it has no
-    // work left to do, and clearing it here would race with its own callback.
-    this.pendingActivity = null;
+    this.sendWanted();
+  }
+
+  /**
+   * Discord answered update number `n`.
+   *
+   * The card on the profile is the last one *answered*, not the last one sent,
+   * so this is where the two are brought back together: an older card that
+   * landed late is covered by the current one again, and so is a clear that a
+   * card still waiting for its cover came back after. Clearing takes effect at
+   * once, which let a song skipped just before a pause go up again on a profile
+   * already cleared, and stay for as long as the music was paused.
+   */
+  private answered(n: number, answer: Answer): void {
+    const newest = n === this.nonceCounter;
+    if (n === this.cardInFlight) this.cardInFlight = 0;
+    if (newest && answer === 'shown') this.refusals = 0;
+    // Whatever is waiting, or on its way, lands on top of this one.
+    if (this.pending) return this.flush();
+    if (this.cardInFlight) return;
+
+    if (answer === 'shown') {
+      if (newest) return;
+      log.info('[PRESENCE] An older card landed late — putting the current one back');
+      // One more change of the profile, though the card itself did not move.
+      presenceBudget.note(this.clientId);
+      this.resend();
+    } else if (newest) {
+      if (answer === 'fixed') this.resend();
+      else if (answer === 'failed') this.retryLater();
+    }
+  }
+
+  /** Put the profile back to what it should show, card or no card. */
+  private resend(): void {
+    if (this.wanted) this.sendWanted();
+    else void this.sendClear();
+  }
+
+  /**
+   * Discord could not put the card up: have another go in a moment.
+   *
+   * Seen in a real log as "Unknown Error", soon after a change to a song whose
+   * cover was new to it: when the request for a cover fails, the card goes with
+   * it, and the profile keeps the one before. Nothing sent it again until the
+   * next lines of the lyrics. Later each time, because its servers limit those
+   * requests and asking faster would only make it last.
+   */
+  private retryLater(): void {
+    const wait = Math.min(RETRY_MS * 2 ** this.refusals++, RETRY_MAX_MS);
+    this.stopTimers();
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.resend();
+    }, wait);
+  }
+
+  private stopTimers(): void {
+    if (this.pendingTimer) clearTimeout(this.pendingTimer);
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.pendingTimer = null;
+    this.retryTimer = null;
+  }
+
+  /** Nothing is wanted and nothing is on its way any more. */
+  private forgetCards(): void {
+    this.stopTimers();
+    this.wanted = null;
+    this.pending = false;
+    this.cardInFlight = 0;
+    this.refusals = 0;
+    this.lastActivityJson = '';
+    this.lastActivityArgs = '';
+  }
+
+  /**
+   * Send `wanted`, now.
+   * Optimized: builds JSON string directly to avoid intermediate object allocations.
+   * A change is recorded in presenceBudget.
+   */
+  private sendWanted(): void {
+    const activity = this.wanted;
+    if (!activity) return;
+    this.stopTimers();
+    this.pending = false;
+    this.lastSetActivityTime = performance.now();
 
     // Build the RPC activity object (Discord IPC SET_ACTIVITY format)
     const rpcActivity: Record<string, unknown> = {};
@@ -576,6 +719,7 @@ export class DiscordIPC {
     // Serialize the activity body; skip full re-stringify if unchanged (heartbeats)
     const activityJson = JSON.stringify(rpcActivity);
     const nonce = `sa-${++this.nonceCounter}`;
+    this.cardInFlight = this.nonceCounter;
     let payload: string;
     if (activityJson === this.lastActivityJson) {
       // Reuse cached args portion, only swap nonce
@@ -614,14 +758,12 @@ export class DiscordIPC {
      * the profile, timer running, for as long as it stayed paused. The card
      * looked like it had never noticed the pause.
      */
-    if (this.pendingTimer) {
-      clearTimeout(this.pendingTimer);
-      this.pendingTimer = null;
-    }
-    if (this.pendingActivity) {
+    this.stopTimers();
+    if (this.pending) {
       log.debug('[PRESENCE] Dropped a queued update — the card is being cleared');
-      this.pendingActivity = null;
+      this.pending = false;
     }
+    this.wanted = null;
     // The next payload is a fresh card, not a repeat of the one just cleared:
     // let it be logged as such rather than deduplicated into silence.
     const shown = this.lastActivityJson !== '';
@@ -630,11 +772,17 @@ export class DiscordIPC {
     if (!this.connected) return;
     // Taking a card down is a change too; clearing one already gone is not.
     if (shown) presenceBudget.note(this.clientId);
+    await this.sendClear();
+  }
+
+  /** Not held back by a card still in flight: a clear applies at once, whatever that card does. */
+  private async sendClear(): Promise<void> {
     // Use request() to wait for Discord's ACK (not just the write callback).
     // Short timeout — if Discord doesn't respond, we still proceed with shutdown.
     await this.request(Opcode.FRAME, {
       cmd: 'SET_ACTIVITY',
       args: { pid: process.pid },
+      nonce: `sa-${++this.nonceCounter}`,
     }, 1500).catch(() => {});
   }
 
@@ -661,11 +809,7 @@ export class DiscordIPC {
   }
 
   private closeSocket(): void {
-    if (this.pendingTimer) {
-      clearTimeout(this.pendingTimer);
-      this.pendingTimer = null;
-    }
-    this.pendingActivity = null;
+    this.forgetCards();
     if (this.socket) {
       const sock = this.socket;
       this.socket = null;
